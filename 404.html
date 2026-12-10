@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Redirecting… · Intuitive Software Testing</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <script>
+    // GitHub Pages serves this for unknown paths. Send the visitor to the app
+    // root, keeping the #hash; a path like /<repo>/c/prime-paths becomes #/c/prime-paths.
+    (function () {
+      var segs = location.pathname.split('/').filter(Boolean);
+      var host = location.hostname;
+      // Project sites live at /<repo>/ ; user/org sites (<name>.github.io repo) and other hosts at /.
+      var routeHeads = ['c', 'm', 'toolkit', 'map', 'index', 'progress'];
+      var project = /\.github\.io$/i.test(host) && segs.length > 0 && routeHeads.indexOf(segs[0]) < 0;
+      var base = project ? '/' + segs[0] + '/' : '/';
+      var rest = project ? segs.slice(1) : segs;
+      if (rest.length && /^(index|404)\.html$/i.test(rest[rest.length - 1])) rest.pop();
+      var hash = location.hash || (rest.length ? '#/' + rest.join('/') : '');
+      location.replace(base + location.search + hash);
+    })();
+  </script>
+</head>
+<body>
+  <p style="font:1rem system-ui,sans-serif;margin:3rem;text-align:center">Redirecting to <a href="./">the app</a>…</p>
+</body>
+</html>

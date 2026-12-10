@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" class="booting">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Intuitive Software Testing</title>
+  <meta name="description" content="An intuition-first, hands-on study companion to Ammann &amp; Offutt's Introduction to Software Testing: graphs, logic, input space partitioning, syntax and mutation — with instant refreshers for every term.">
+  <meta name="theme-color" content="#f6f3ec">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='8' fill='%230b6b6b'/%3E%3Cpath d='M9 21.5 14 16l-5-5.5' fill='none' stroke='%23f6f3ec' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21.5' cy='20.5' r='3' fill='%23e39a5e'/%3E%3C/svg%3E">
+  <script>
+    // Apply saved theme/font before first paint (avoids a light flash in dark mode).
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('ist:settings') || '{}');
+        var t = s.theme === 'light' || s.theme === 'dark' ? s.theme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+        if (s.fontSize === 0 || s.fontSize === 2) document.documentElement.setAttribute('data-font', String(s.fontSize));
+      } catch (e) { /* storage unavailable */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/widgets/foundations.css">
+  <link rel="stylesheet" href="css/widgets/isp.css">
+  <link rel="stylesheet" href="css/widgets/graphs.css">
+  <link rel="stylesheet" href="css/widgets/logic.css">
+  <link rel="stylesheet" href="css/widgets/syntax.css">
+  <link rel="stylesheet" href="css/widgets/practice.css">
+  <link rel="modulepreload" href="js/app.js">
+</head>
+<body>
+  <div id="shell">
+    <a class="sr-only" href="#main" onclick="event.preventDefault();var m=document.querySelector('#main h1');if(m){m.setAttribute('tabindex','-1');m.focus();}">Skip to content</a>
+    <div id="topbar-slot"></div>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <noscript><p style="max-width:40rem;margin:4rem auto;font:1.1rem/1.6 system-ui,sans-serif">This learning tool needs JavaScript (ES modules) to run. Please enable JavaScript or use a current browser.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

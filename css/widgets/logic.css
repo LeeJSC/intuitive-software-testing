@@ -1,0 +1,158 @@
+/* Logic package widgets (lg-*). Uses only SPEC §8 design tokens. */
+.w-lg { color: var(--text); font-family: var(--font-sans); font-size: 0.95rem; line-height: 1.45; }
+.w-lg code, .w-lg pre { font-family: var(--font-mono); }
+.w-lg-try { color: var(--muted); font-size: 0.9em; margin: 0 0 0.6rem; }
+.w-lg-try b { color: var(--accent); }
+.w-lg-err { background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad); border-radius: var(--radius-sm); padding: 0.5rem 0.7rem; }
+.w-lg-muted { color: var(--muted); }
+.w-lg-small { font-size: 0.85em; }
+.w-lg-ok { color: var(--ok); }
+.w-lg-bad { color: var(--bad); }
+.w-lg-warn { color: var(--warn); }
+.w-lg-T { color: var(--ok); font-weight: 600; font-family: var(--font-mono); }
+.w-lg-F { color: var(--bad); font-weight: 600; font-family: var(--font-mono); }
+.w-lg-bar { text-decoration: overline; text-decoration-thickness: 1px; }
+.w-lg-dnf { font-family: var(--font-serif); font-style: italic; font-size: 1.05em; }
+.w-lg-h { margin: 0.9rem 0 0.4rem; font-size: 1em; }
+.w-lg-section + .w-lg-section { border-top: 1px dashed var(--border); margin-top: 0.8rem; }
+
+/* controls */
+.w-lg-btn { font: inherit; font-size: 0.88em; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.22rem 0.6rem; cursor: pointer; line-height: 1.3; }
+.w-lg-btn:hover { border-color: var(--accent); }
+.w-lg-btn:focus-visible, .w-lg-chipbtn:focus-visible, .w-lg-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.w-lg-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.w-lg-btn-primary { background: var(--accent-soft); border-color: var(--accent); }
+.w-lg-seg { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.w-lg-link { font: inherit; font-size: 0.9em; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.w-lg-controls { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin: 0.4rem 0; }
+.w-lg-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.3rem 0; }
+.w-lg-lbl { font-size: 0.85em; color: var(--muted); }
+.w-lg-editor { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; }
+.w-lg-editor label { flex: 1 1 16rem; display: flex; align-items: center; gap: 0.3rem; }
+.w-lg-input { flex: 1; min-width: 8rem; font-family: var(--font-mono); font-size: 0.95em; padding: 0.3rem 0.45rem; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.w-lg-input-sm { font-size: 0.85em; }
+.w-lg-select { font: inherit; font-size: 0.88em; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.22rem 0.35rem; max-width: 100%; }
+.w-lg-num { width: 4.5rem; font-family: var(--font-mono); color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.15rem 0.3rem; }
+.w-lg-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.5rem 0; }
+
+/* chips */
+.w-lg-chip { display: inline-block; font-size: 0.85em; border: 1px solid var(--border); background: var(--surface-2); border-radius: 999px; padding: 0.05rem 0.55rem; margin: 0.12rem 0.25rem 0.12rem 0; }
+.w-lg-chipbtn { cursor: pointer; color: var(--text); font: inherit; font-size: 0.85em; }
+.w-lg-chipbtn:hover { border-color: var(--accent); }
+.w-lg-chip-sel { background: var(--accent-soft); border-width: 2px; }
+.w-lg-chip-ok { border-color: var(--ok); background: var(--ok-soft); }
+.w-lg-chip-no { border-color: var(--bad); background: var(--bad-soft); }
+.w-lg-chip-inf { color: var(--muted); text-decoration: line-through; }
+.w-lg-x { border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; margin-left: 0.2rem; }
+.w-lg-legend, .w-lg-pred { margin: 0.25rem 0; }
+.w-lg-pred code { font-size: 1.02em; }
+.w-lg-detline { margin: 0.35rem 0; font-size: 0.92em; }
+.w-lg-pc { background: var(--accent-soft); padding: 0 0.3rem; border-radius: var(--radius-sm); }
+.w-lg-note { font-size: 0.88em; }
+
+/* tables */
+.w-lg-scroll { overflow-x: auto; max-width: 100%; }
+.w-lg-table { border-collapse: collapse; font-size: 0.88em; margin: 0.3rem 0; }
+.w-lg-table th, .w-lg-table td { border-bottom: 1px solid var(--border); padding: 0.18rem 0.5rem; text-align: center; white-space: nowrap; }
+.w-lg-table th { color: var(--muted); font-weight: 600; background: var(--surface-2); }
+.w-lg-table .w-lg-left { text-align: left; white-space: normal; }
+.w-lg-table tr.w-lg-detrow td { background: var(--accent-soft); }
+.w-lg-table tr.w-lg-inact td { background: var(--warn-soft); }
+.w-lg-table tr.w-lg-infeasible td { color: var(--muted); text-decoration: line-through; background: var(--surface-2); }
+.w-lg-table tr.w-lg-picked td { font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
+.w-lg-table tr.w-lg-caught td { background: var(--bad-soft); font-weight: 700; }
+.w-lg-table tr.w-lg-okrow td { background: var(--ok-soft); }
+.w-lg-table tr.w-lg-warnrow td { background: var(--warn-soft); }
+.w-lg-table td.w-lg-majorcol, .w-lg-table th.w-lg-majorcol { outline: 2px solid var(--accent); outline-offset: -2px; }
+.w-lg-pcol { border-left: 2px solid var(--border); }
+.w-lg-key { font-size: 0.82em; margin-bottom: 0.3rem; }
+.w-lg-sw { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 2px; vertical-align: -0.05em; border: 1px solid var(--border); }
+.w-lg-sw-det { background: var(--accent-soft); }
+.w-lg-sw-inact { background: var(--warn-soft); }
+.w-lg-sw-inf { background: var(--surface-2); }
+.w-lg-sw-all { background: var(--ok-soft); border-color: var(--ok); }
+.w-lg-sw-some { background: var(--warn-soft); border-color: var(--warn); }
+.w-lg-sw-none { background: var(--bad-soft); border-color: var(--bad); }
+
+/* verdicts */
+.w-lg-verdict { border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius-sm); padding: 0.45rem 0.65rem; margin: 0.5rem 0; background: var(--surface); }
+.w-lg-good { border-left-color: var(--ok); background: var(--ok-soft); }
+.w-lg-pending { border-left-color: var(--warn); }
+.w-lg-vsum { font-weight: 600; margin-bottom: 0.15rem; }
+.w-lg-vline { font-size: 0.88em; }
+.w-lg-pairs { border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 0.4rem 0.6rem; margin: 0.3rem 0; }
+.w-lg-pairrow { font-size: 0.88em; margin: 0.15rem 0; }
+
+/* xor steps */
+.w-lg-steps { margin: 0.4rem 0; padding-left: 1.4rem; }
+.w-lg-steps li { margin: 0.35rem 0; }
+.w-lg-steps code { background: var(--code-bg); color: var(--code-text); padding: 0.05rem 0.35rem; border-radius: var(--radius-sm); }
+.w-lg-steps .w-lg-arrow { background: var(--accent-soft); color: var(--text); margin-left: 0.25rem; }
+.w-lg-final code { background: var(--accent); color: var(--bg); }
+
+/* karnaugh */
+.w-lg-kwrap { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.w-lg-kside { flex: 1 1 14rem; min-width: 0; }
+.w-lg-ksvg { display: block; max-width: 100%; height: auto; }
+.w-lg-kcell { fill: var(--surface); stroke: var(--border); cursor: pointer; }
+.w-lg-kcell:hover { fill: var(--surface-2); }
+.w-lg-kcell:focus { outline: none; stroke: var(--accent); stroke-width: 2; }
+.w-lg-kon { fill: var(--hl); }
+.w-lg-kpick { stroke: var(--accent); stroke-width: 2.5; }
+.w-lg-ktext { fill: var(--text); font-family: var(--font-mono); font-size: 12px; }
+.w-lg-kaxis { fill: var(--muted); font-size: 11px; }
+.w-lg-kval { font-size: 15px; font-weight: 600; }
+.w-lg-kmark { font-size: 10px; fill: var(--ok); font-weight: 700; }
+.w-lg-knfp { fill: var(--bad); }
+.w-lg-kdot { fill: var(--accent); }
+.w-lg-kimp { fill: none; stroke-width: 2.5; opacity: 0.85; }
+.w-lg-kimp.w-lg-ksel { stroke-width: 4.5; opacity: 1; }
+.w-lg-kimp.w-lg-kred { stroke-dasharray: 5 4; opacity: 0.6; }
+.w-lg-implist { list-style: none; padding: 0; margin: 0.2rem 0; display: flex; flex-wrap: wrap; gap: 0.2rem; }
+.w-lg-implist .w-lg-chip { border-width: 2px; }
+.w-lg-detail { border-left: 3px solid var(--accent); padding-left: 0.5rem; margin: 0.4rem 0; }
+
+/* hierarchy / subsumption / fsm svg */
+.w-lg-hsvg, .w-lg-fsvg { display: block; max-width: 100%; height: auto; }
+.w-lg-hedge { stroke: var(--edge); stroke-width: 1.5; }
+.w-lg-hedge-on { stroke: var(--edge-active); stroke-width: 2.5; }
+.w-lg-harrow { fill: var(--edge); }
+.w-lg-hnode { fill: var(--node-fill); stroke: var(--node-stroke); stroke-width: 1.5; }
+.w-lg-h-all { fill: var(--ok-soft); stroke: var(--ok); }
+.w-lg-h-some { fill: var(--warn-soft); stroke: var(--warn); }
+.w-lg-h-none { fill: var(--bad-soft); stroke: var(--bad); }
+.w-lg-h-sel { fill: var(--node-active); stroke: var(--accent); stroke-width: 2.5; }
+.w-lg-htext { fill: var(--text); font-family: var(--font-mono); font-size: 12px; font-weight: 600; pointer-events: none; }
+.w-lg-hclick { cursor: pointer; }
+.w-lg-hclick:focus { outline: none; }
+.w-lg-hclick:focus .w-lg-hnode { stroke: var(--accent); stroke-width: 3; }
+.w-lg-fedge { fill: none; stroke: var(--edge); stroke-width: 1.6; cursor: pointer; }
+.w-lg-fedge:hover { stroke: var(--accent); }
+.w-lg-factive { stroke: var(--edge-active); stroke-width: 3; }
+.w-lg-fnode { fill: var(--node-fill); stroke: var(--node-stroke); stroke-width: 1.5; }
+.w-lg-fpre { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+.w-lg-fpost { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2.5; }
+
+/* layout & code */
+.w-lg-split { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.w-lg-split > * { flex: 1 1 16rem; min-width: 0; }
+.w-lg-cpanel { flex: 1 1 18rem; }
+.w-lg-pre { background: var(--code-bg); color: var(--code-text); border-radius: var(--radius-sm); padding: 0.5rem 0.6rem; font-size: 0.82em; line-height: 1.5; margin: 0.2rem 0; overflow-x: auto; }
+.w-lg-line { white-space: pre; border-radius: 3px; }
+.w-lg-ln { color: var(--muted); user-select: none; }
+.w-lg-lt { background: var(--ok-soft); color: var(--text); }
+.w-lg-lf { background: var(--bad-soft); color: var(--text); }
+.w-lg-lun { opacity: 0.6; }
+.w-lg-inputs { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
+.w-lg-field { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.9em; }
+.w-lg-out { margin: 0.3rem 0; }
+.w-lg-cl { display: inline-block; margin-right: 0.5rem; white-space: nowrap; }
+.w-lg-skipped { opacity: 0.45; font-style: italic; }
+.w-lg-tests { margin: 0.4rem 0; }
+.w-lg-details summary { cursor: pointer; color: var(--muted); font-size: 0.88em; }
+.w-lg-fsmpic { flex: 1 1 15rem; }
+
+@media (max-width: 480px) {
+  .w-lg-table th, .w-lg-table td { padding: 0.15rem 0.3rem; }
+  .w-lg-controls { gap: 0.3rem 0.6rem; }
+}

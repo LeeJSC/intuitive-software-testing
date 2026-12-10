@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Widget gallery · dev</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/widgets/foundations.css">
+  <link rel="stylesheet" href="../css/widgets/isp.css">
+  <link rel="stylesheet" href="../css/widgets/graphs.css">
+  <link rel="stylesheet" href="../css/widgets/logic.css">
+  <link rel="stylesheet" href="../css/widgets/syntax.css">
+  <link rel="stylesheet" href="../css/widgets/practice.css">
+  <style>
+    .gal { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.2rem 4rem; }
+    .gal-bar { position: sticky; top: 0; z-index: 5; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; padding: .7rem 0; background: var(--bg); border-bottom: 1px solid var(--border); margin-bottom: 1rem; font-size: .9rem; }
+    .gal-bar label { display: inline-flex; gap: .35rem; align-items: center; }
+    .gal-item { margin: 0 0 2rem; }
+    .gal-item h2 { font-size: 1.15rem; display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
+    .gal-item code { font-size: .8rem; }
+    .gal-row { display: grid; gap: 1rem; }
+    .gal-row.two { grid-template-columns: 1fr 1fr; }
+    .gal-row.drawer-w .widget-block { max-width: 34rem; }
+    .gal-status { font: 600 .75rem var(--font-sans); padding: .2rem .5rem; border-radius: 99px; }
+    .gal-status.ok { background: var(--ok-soft); color: var(--ok); }
+    .gal-status.bad { background: var(--bad-soft); color: var(--bad); }
+    .gal-log { font: .8rem/1.4 var(--font-mono); color: var(--muted); white-space: pre-wrap; margin: .3rem 0 0; }
+    .gal-summary { margin: 0 0 1rem; }
+  </style>
+</head>
+<body>
+  <div class="gal" id="gal">
+    <h1>Widget gallery</h1>
+    <p class="muted">Every registered widget mounted with its <code>demo</code> config and a stub <code>ctx</code>. Add <code>?fixtures</code> to include the shell's fixture widgets, <code>?only=gr-</code> to filter by type prefix.</p>
+  </div>
+  <script type="module" src="gallery.js"></script>
+</body>
+</html>

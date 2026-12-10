@@ -1,0 +1,12 @@
+{
+  "name": "intuitive-software-testing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An intuition-first, hands-on learning tool for Ammann & Offutt's Introduction to Software Testing.",
+  "scripts": {
+    "validate": "node tools/validate.mjs",
+    "validate:strict": "node tools/validate.mjs --strict",
+    "serve": "python -m http.server 8080"
+  }
+}

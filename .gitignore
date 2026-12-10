@@ -1,0 +1,6 @@
+# Never commit the textbook or its extracted text
+*.pdf
+_book_text/
+node_modules/
+.DS_Store
+Thumbs.db

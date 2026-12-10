@@ -1,0 +1,118 @@
+/* syntax package widgets (syn-*) — colours only via SPEC §8 tokens. */
+.w-syn { font-family: var(--font-sans); color: var(--text); font-size: 0.93rem; line-height: 1.45; }
+.w-syn p { margin: 0.4rem 0; }
+.w-syn-try { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem; background: var(--accent-soft); border-radius: var(--radius-sm); font-size: 0.9rem; }
+.w-syn-err { padding: 0.55rem 0.8rem; border: 1px solid var(--bad); background: var(--bad-soft); color: var(--text); border-radius: var(--radius-sm); margin: 0.4rem 0; }
+.w-syn-label { font-size: 0.82rem; font-weight: 600; color: var(--muted); margin: 0.35rem 0 0.2rem; }
+.w-syn-note { color: var(--muted); font-size: 0.84rem; }
+.w-syn-muted { color: var(--muted); }
+.w-syn-mono, .w-syn-code, .w-syn-str, .w-syn-change { font-family: var(--font-mono); }
+.w-syn-ok { color: var(--ok); }
+.w-syn-bad { color: var(--bad); }
+.w-syn-warn { color: var(--warn); }
+.w-syn-big { font-size: 1rem; }
+.w-syn-big b { color: var(--accent); }
+
+.w-syn-btn { font: inherit; font-size: 0.85rem; padding: 0.28rem 0.65rem; border-radius: var(--radius-sm); border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; }
+.w-syn-btn:hover { filter: brightness(1.08); }
+.w-syn-btn-ghost { background: transparent; color: var(--text); border-color: var(--border); }
+.w-syn-btn-x { background: transparent; color: var(--muted); border-color: var(--border); padding: 0.05rem 0.45rem; }
+.w-syn-btn:focus-visible, .w-syn-chip:focus-visible, .w-syn-seg button:focus-visible, .w-syn-const:focus-visible, .w-syn tr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.w-syn select, .w-syn-in, .w-syn-textarea { font: inherit; font-size: 0.86rem; padding: 0.22rem 0.4rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); max-width: 100%; box-sizing: border-box; }
+.w-syn-in { font-family: var(--font-mono); width: 9rem; }
+.w-syn-in-s { width: 6rem; }
+.w-syn-in-wide { width: min(26rem, 100%); }
+.w-syn-textarea { width: 100%; font-family: var(--font-mono); }
+.w-syn-check { font-size: 0.86rem; display: inline-flex; align-items: center; gap: 0.25rem; }
+.w-syn-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.45rem 0; }
+.w-syn-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.w-syn-seg button { font: inherit; font-size: 0.83rem; padding: 0.28rem 0.6rem; border: 0; border-right: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.w-syn-seg button:last-child { border-right: 0; }
+.w-syn-seg button.is-on { background: var(--accent); color: var(--bg); }
+
+.w-syn-ops { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin: 0.45rem 0; }
+.w-syn-chip { font-family: var(--font-mono); font-size: 0.8rem; padding: 0.15rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
+.w-syn-chip.is-on { background: var(--accent-soft); color: var(--text); border-color: var(--accent); font-weight: 600; }
+.w-syn-grouplabel { margin: 0 0.1rem 0 0.4rem; }
+
+.w-syn-code { background: var(--code-bg); color: var(--code-text); font-size: 0.84rem; padding: 0.45rem 0.6rem; border-radius: var(--radius-sm); margin: 0.3rem 0; overflow-x: auto; white-space: pre; }
+.w-syn-ln { display: block; min-height: 1.2em; }
+.w-syn-lno { display: inline-block; width: 1.8em; color: var(--muted); user-select: none; }
+.w-syn-ln.is-hl { background: var(--hl); }
+.w-syn-ln.is-mut { background: var(--warn-soft); }
+.w-syn-ln.is-del { background: var(--bad-soft); text-decoration: line-through; }
+.w-syn-mutlist .w-syn-ln { border-bottom: 1px dashed var(--border); }
+
+.w-syn-scroll { overflow: auto; max-width: 100%; }
+.w-syn-tall { max-height: 22rem; }
+.w-syn-short { max-height: 12rem; }
+.w-syn-table { border-collapse: collapse; font-size: 0.84rem; width: 100%; }
+.w-syn-table th, .w-syn-table td { border-bottom: 1px solid var(--border); padding: 0.22rem 0.4rem; text-align: left; vertical-align: middle; }
+.w-syn-table th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+.w-syn-table tr[tabindex] { cursor: pointer; }
+.w-syn-table tr.is-sel td { background: var(--hl); }
+.w-syn-table tr.is-killed td:first-child { border-left: 3px solid var(--ok); }
+.w-syn-table tr.is-alive td:first-child { border-left: 3px solid var(--bad); }
+.w-syn-table tr.is-eq td:first-child { border-left: 3px solid var(--muted); }
+.w-syn-table tr.is-eq td { color: var(--muted); }
+.w-syn-table tr.is-ineffective td { color: var(--muted); }
+.w-syn-change del { color: var(--bad); text-decoration: line-through; }
+.w-syn-change ins { color: var(--ok); text-decoration: none; font-weight: 600; }
+.w-syn-yes { color: var(--ok); font-weight: 700; }
+.w-syn-no { color: var(--muted); }
+.w-syn-killcell { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.w-syn-truth td, .w-syn-truth th { text-align: center; }
+
+.w-syn-lab-top, .w-syn-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.8rem; align-items: start; }
+@media (max-width: 720px) { .w-syn-lab-top, .w-syn-grid2 { grid-template-columns: minmax(0, 1fr); } }
+.w-syn-score { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.45rem 0.6rem; margin: 0.5rem 0; background: var(--surface-2); }
+.w-syn-score-nums { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; align-items: baseline; }
+.w-syn-bar { height: 0.5rem; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 0.35rem; }
+.w-syn-bar-fill { height: 100%; background: var(--ok); transition: width 0.25s; }
+.w-syn-detail, .w-syn-card { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.5rem 0.7rem; margin: 0.5rem 0; background: var(--surface); }
+.w-syn-cardtitle { margin: 0 0 0.3rem; font-size: 1rem; }
+.w-syn-rip { margin-top: 0.4rem; }
+.w-syn-states { display: grid; gap: 0.2rem; font-size: 0.85rem; }
+.w-syn-states code { font-family: var(--font-mono); }
+
+/* grammar deriver */
+.w-syn-rules { font-size: 0.85rem; }
+.w-syn-rule { margin: 0.12rem 0; line-height: 1.7; }
+.w-syn-nt { color: var(--accent-2); font-family: var(--font-mono); }
+.w-syn-nt.is-next { background: var(--accent); color: var(--bg); border-radius: 3px; padding: 0 0.2rem; }
+.w-syn-t { font-family: var(--font-mono); font-weight: 600; }
+.w-syn-prod { font-family: var(--font-mono); padding: 0 0.15rem; border-radius: 3px; }
+.w-syn-prod.is-cov { background: var(--ok-soft); }
+.w-syn-bar-sym { color: var(--muted); }
+.w-syn-hist { margin: 0.2rem 0; padding-left: 1.6rem; font-size: 0.86rem; max-height: 16rem; overflow: auto; }
+.w-syn-form { white-space: pre-wrap; }
+.w-syn-arrow { color: var(--muted); }
+.w-syn-choices { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.35rem 0; max-height: 14rem; overflow: auto; }
+.w-syn-choice { background: var(--surface); color: var(--text); border-color: var(--border); font-family: var(--font-mono); font-size: 0.8rem; }
+.w-syn-choice.is-mut { border-color: var(--warn); background: var(--warn-soft); }
+.w-syn-mutchoices summary { cursor: pointer; font-size: 0.86rem; color: var(--warn); }
+.w-syn-str { white-space: pre-wrap; background: var(--code-bg); color: var(--code-text); padding: 0 0.25rem; border-radius: 3px; }
+.w-syn-tests { padding-left: 1.6rem; font-size: 0.86rem; }
+.w-syn-tests li { margin: 0.15rem 0; }
+.w-syn-tag { font-size: 0.75rem; border: 1px solid var(--border); border-radius: 999px; padding: 0 0.4rem; margin-left: 0.35rem; color: var(--muted); }
+.w-syn-tag.is-ok { border-color: var(--ok); color: var(--ok); }
+.w-syn-tag.is-bad { border-color: var(--bad); color: var(--bad); }
+.w-syn-cov { border-top: 1px solid var(--border); margin-top: 0.4rem; padding-top: 0.3rem; font-size: 0.86rem; }
+.w-syn-covrow { margin: 0.25rem 0; line-height: 1.8; }
+.w-syn-pill { font-family: var(--font-mono); font-size: 0.78rem; border: 1px solid var(--border); border-radius: 4px; padding: 0 0.25rem; margin: 0 0.12rem; color: var(--muted); }
+.w-syn-pill.is-cov { background: var(--ok-soft); color: var(--text); border-color: var(--ok); }
+.w-syn-recog { margin-top: 0.4rem; }
+
+/* FSM */
+.w-syn-fsm { width: 100%; max-width: 380px; height: auto; color: var(--edge); }
+.w-syn-edge { stroke: var(--edge); stroke-width: 1.6; fill: none; }
+.w-syn-edge.is-added { stroke: var(--accent); stroke-width: 3; color: var(--accent); }
+.w-syn-edge.is-removed { stroke: var(--bad); stroke-dasharray: 5 4; }
+.w-syn-state circle { fill: var(--node-fill); stroke: var(--node-stroke); stroke-width: 1.6; }
+.w-syn-state text { fill: var(--text); font-family: var(--font-mono); font-size: 13px; }
+.w-syn-state.is-seq circle { stroke: var(--ok); stroke-width: 3; }
+.w-syn-state.is-unreach circle { stroke-dasharray: 3 3; opacity: 0.6; }
+.w-syn-small { font-size: 10px; fill: var(--muted); font-family: var(--font-sans); }
+.w-syn-const { font-family: var(--font-mono); font-size: inherit; padding: 0 0.2rem; border: 1px dashed var(--accent); border-radius: 3px; background: transparent; color: inherit; cursor: pointer; }
+.w-syn-const.is-on { background: var(--warn-soft); border-style: solid; border-color: var(--warn); font-weight: 700; }
+.w-syn-xml { white-space: pre; }
