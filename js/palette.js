@@ -3,7 +3,7 @@ import { h, clear, icon, trapFocus } from './dom.js';
 import { icons } from './icons.js';
 import { app } from './state.js';
 import { href } from './router.js';
-import { search, buildLookup, lookUp } from './search.js';
+import { search, buildLookup, lookUp, moduleSub } from './search.js';
 import { getProgress, mastery } from './store.js';
 import { moduleColor } from './links.js';
 import { escapeHtml, norm } from './util.js';
@@ -76,7 +76,7 @@ export function closePalette({ restoreFocus = true } = {}) {
 function recent() {
   const p = getProgress();
   return Object.entries(p.visited).sort((a, b) => b[1] - a[1]).map(([id]) => app.model.concept(id)).filter(Boolean).slice(0, 6)
-    .map((c) => ({ type: 'concept', id: c.id, title: c.title, hook: c.hook, kind: c.kind, moduleTitle: app.model.moduleOf(c.id)?.title || '', recent: true }));
+    .map((c) => ({ type: 'concept', id: c.id, title: c.title, hook: c.hook, kind: c.kind, moduleTitle: moduleSub(app.model.moduleOf(c.id)), recent: true }));
 }
 
 function update() {

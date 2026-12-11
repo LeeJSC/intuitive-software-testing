@@ -4,7 +4,8 @@ Source: Ammann & Offutt, *Introduction to Software Testing* (1st ed.), Part 1 / 
 plus the background the later chapters assume but do not teach (the Refresher Toolkit).
 
 Modules: `toolkit-logic` (0), `toolkit-graphs` (1), `toolkit-languages` (2), `toolkit-code` (3) — part `toolkit`;
-`big-picture` (10) — part `path`.
+`big-picture` (10, 11 core lessons) and `big-picture-context` (11, `optional: true`: the side trip
+“Side Trip: Testing in Context”, 11 lessons) — part `path` (SPEC v1.2).
 
 ## Chapter 1: book section → concept ids
 
@@ -94,7 +95,7 @@ Chapter 1 defines no named criteria from the List of Criteria. It uses illustrat
 
 ## Review-fix round (v1.1) notes
 
-- **Core vs context.** Module membership and order are unchanged (SPEC v1.1 §7). Eleven Big Picture lessons are marked
+- **Core vs context.** *(Superseded by v1.2 below.)* Module membership and order were unchanged (SPEC v1.1 §7). Eleven Big Picture lessons were marked
   “Context lesson: skim on a first pass” (`testing-vs-debugging`, `observability-controllability`, `test-activities`,
   `testing-levels`, `verification-vs-validation`, `beizer-maturity`, `generator-vs-recognizer`, `good-criterion-traits`,
   `black-box-white-box`, `top-down-bottom-up`, `static-vs-dynamic-testing`); `why-test` names the core thread.
@@ -104,3 +105,16 @@ Chapter 1 defines no named criteria from the List of Criteria. It uses illustrat
   `generator-vs-recognizer` (coverage tools vs test generators).
 - `test-activities` notes that the criteria-based vs human-based split is made explicit in the book’s later edition.
 - Claims added in this round are verified by a script (outside the repo) and, for widget logic, by `_tests.mjs`.
+
+## Optional side trip (v1.2) notes
+
+- **Big Picture split** (SPEC v1.2 §2). `big-picture` keeps the 11 core lessons: `why-test`, `testing-limits`,
+  `fault-error-failure`, `rip-model`, `test-case-anatomy`, `test-requirement`, `coverage-criterion`, `coverage-level`,
+  `infeasible-test-requirements`, `subsumption`, `four-structures`. The 11 context lessons moved, in the same relative order,
+  to `big-picture-context` (“Side Trip: Testing in Context”, order 11, optional): `testing-vs-debugging`,
+  `observability-controllability`, `test-activities`, `testing-levels`, `verification-vs-validation`, `beizer-maturity`,
+  `generator-vs-recognizer`, `good-criterion-traits`, `black-box-white-box`, `top-down-bottom-up`, `static-vs-dynamic-testing`.
+- Concept ids, prereqs and links are unchanged; only `module` fields moved. The main path runs `four-structures` → `input-domain`;
+  the side trip's first lesson goes back to `four-structures` and its last lesson continues to `input-domain`.
+- Each side-trip lesson's old “Context lesson” callout is now an “Optional side trip” aside naming where the core path continues
+  (same link targets). `why-test` names the 11-lesson core thread and points to the side trip.

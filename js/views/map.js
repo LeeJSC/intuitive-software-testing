@@ -22,7 +22,7 @@ export function mapView(main, route, scope) {
 
   const select = h('select', { class: 'select', 'aria-label': 'Filter by module' },
     h('option', { value: '' }, mode === 'focus' ? 'This lesson’s neighbourhood' : mode === 'all' ? 'Every concept' : 'Module overview'),
-    model.modules.map((m) => h('option', { value: m.id, selected: m.id === filter }, `${m.part === 'toolkit' ? 'Toolkit · ' : ''}${m.title}`)));
+    model.modules.map((m) => h('option', { value: m.id, selected: m.id === filter }, `${m.part === 'toolkit' ? 'Toolkit · ' : ''}${m.title}${m.optional ? ' (optional side trip)' : ''}`)));
   select.addEventListener('change', () => app.navigate(href('map', null, { m: select.value, c: focusId || '', all: !select.value && showAll ? '1' : '' }), { replace: true }));
 
   const canvas = h('div', { class: 'map-canvas', tabindex: '0', 'aria-label': 'Knowledge map. Drag to pan, scroll or +/- to zoom.' });
@@ -70,8 +70,9 @@ export function mapView(main, route, scope) {
   const g = mode === 'overview'
     ? moduleGraph({
       modules: model.modules.filter((m) => m.concepts.length),
-      label: (m) => (m.part === 'toolkit' && !/^toolkit/i.test(m.title) ? `Toolkit: ${m.title}` : m.title),
-      cls: (m) => { const st = stats(m.concepts); return `m-${st.total && st.got === st.total ? 'got' : st.shaky ? 'shaky' : st.visited ? 'seen' : 'unseen'}`; },
+      label: (m) => (m.part === 'toolkit' && !/^toolkit/i.test(m.title) ? `Toolkit: ${m.title}` : m.optional && !/^side trip/i.test(m.title) ? `Side trip: ${m.title}` : m.title),
+      cls: (m) => { const st = stats(m.concepts); return `m-${st.total && st.got === st.total ? 'got' : st.shaky ? 'shaky' : st.visited ? 'seen' : 'unseen'}${m.optional ? ' side' : ''}`; },
+      aria: (m) => (m.optional ? `${m.title} (optional side trip): open its part of the map` : null),
     })
     : conceptGraph({ ids, focusId, faded });
   const svg = s('svg', { class: 'map-svg', width: '100%', height: '100%' });

@@ -1,7 +1,7 @@
 // Development fixtures for the shell. Load the app with  index.html?fixtures
 // They exercise every block type, nested links, missing ids, peek blocks,
 // a peek-less concept (fallback), and fake widgets (one working, one broken,
-// one unknown type). Not real course content.
+// one unknown type), and an optional side-trip module (SPEC v1.2). Not real course content.
 
 const counter = {
   type: 'fx-counter',
@@ -56,6 +56,7 @@ export default {
   modules: [
     { id: 'fx-toolkit', title: 'Fixture Toolkit', part: 'toolkit', order: 0, blurb: 'Two tiny refreshers.', concepts: ['fx-sets', 'fx-boolean'] },
     { id: 'fx-start', title: 'Getting Started', part: 'path', order: 10, blurb: 'Why we test and what goes wrong.', concepts: ['fx-why-test', 'fx-fef'] },
+    { id: 'fx-side', title: 'Side Trip: Fixture Context', part: 'path', order: 11, optional: true, blurb: 'Optional background vocabulary; take it any time.', concepts: ['fx-levels', 'fx-static'] },
     { id: 'fx-graphs', title: 'Graphs (fixture)', part: 'path', order: 30, blurb: 'Programs as graphs; paths as tests.', concepts: ['fx-graph-model', 'fx-prime-paths'] },
     { id: 'fx-logic', title: 'Logic (fixture)', part: 'path', order: 40, blurb: 'Predicates, clauses and who decides the outcome.', concepts: ['fx-cacc'] },
   ],
@@ -134,6 +135,28 @@ export default {
         { t: 'widget', type: 'zz-not-registered', config: {}, caption: 'Unknown widget type.' },
         { t: 'html', html: `<figure style="margin:0;text-align:center">${svg}<figcaption>Inline SVG using CSS variables.</figcaption></figure>` },
         { t: 'mystery', html: 'Unknown block type should render an inline error, not crash.' },
+      ],
+    },
+    {
+      id: 'fx-levels', title: 'Testing Levels (side trip)', module: 'fx-side', kind: 'lesson',
+      hook: 'Unit, integration and system tests look at the same program from different distances.',
+      aliases: ['test levels'], prereqs: ['fx-why-test'], related: ['fx-static'], bookRef: '§1.1.2',
+      takeaways: ['Each level finds different faults.', 'This fixture module is optional: it is not on the main chain.'],
+      body: [
+        { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'Optional background. The core path continues with <a data-c="fx-graph-model">Graph Model</a>.' },
+        { t: 'p', html: 'A unit test checks one method; a system test checks the whole program against its requirements.' },
+        { t: 'list', items: ['Unit', 'Integration', 'System', 'Acceptance'] },
+      ],
+    },
+    {
+      id: 'fx-static', title: 'Static vs Dynamic (side trip)', module: 'fx-side', kind: 'lesson',
+      hook: 'Static analysis reads the code; dynamic testing runs it.',
+      aliases: ['static analysis'], prereqs: [], related: ['fx-levels'], bookRef: '',
+      takeaways: ['Static: no execution.', 'Dynamic: run it and observe.'],
+      body: [
+        { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'Optional background. The core path continues with <a data-c="fx-graph-model">Graph Model</a>.' },
+        { t: 'p', html: 'A compiler warning is static; a failing unit test is dynamic.' },
+        { t: 'quiz', q: 'Which is dynamic?', choices: ['Code review', 'Running a unit test'], answer: 1, why: 'Only the unit test executes the program.', whyNot: ['A review reads code without running it.', ''] },
       ],
     },
     {

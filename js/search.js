@@ -3,6 +3,12 @@ import { norm, stripTags } from './util.js';
 
 const initials = (s) => norm(s).split(' ').filter(Boolean).map((w) => w[0]).join('');
 
+/** Sub-label for a concept's module in search results; side trips are marked optional (SPEC v1.2). */
+export function moduleSub(mod) {
+  if (!mod) return '';
+  return mod.optional ? `${mod.title} · optional side trip` : mod.title;
+}
+
 export function buildSearchIndex(model, pages = []) {
   const entries = [];
   for (const c of model.concepts) {
@@ -10,7 +16,7 @@ export function buildSearchIndex(model, pages = []) {
     const nTitle = norm(c.title);
     entries.push({
       type: 'concept', id: c.id, title: c.title, hook: stripTags(c.hook), kind: c.kind,
-      moduleTitle: mod ? mod.title : '',
+      moduleTitle: moduleSub(mod),
       f: {
         title: nTitle, titleWords: nTitle.split(' '),
         aliases: c.aliases.map(norm).filter(Boolean),
@@ -25,7 +31,7 @@ export function buildSearchIndex(model, pages = []) {
     const nTitle = norm(m.title);
     entries.push({
       type: 'module', id: m.id, title: m.title, hook: stripTags(m.blurb), kind: m.part,
-      moduleTitle: m.part === 'toolkit' ? 'Toolkit' : 'Learning path',
+      moduleTitle: m.part === 'toolkit' ? 'Toolkit' : m.optional ? 'Optional side trip' : 'Learning path',
       f: { title: nTitle, titleWords: nTitle.split(' '), aliases: [], init: initials(m.title), hookWords: norm(m.blurb).split(' '), modWords: [], id: m.id.replace(/-/g, ' ') },
     });
   }

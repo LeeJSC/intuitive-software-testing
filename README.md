@@ -38,7 +38,7 @@ Development flags:
 
 ## Using the site
 
-- **Learning path** (home): modules in intuition order — input spaces, graphs, logic, syntax & mutation, then practice — with per-module progress and "continue where you left off".
+- **Learning path** (home): modules in intuition order — input spaces, graphs, logic, syntax & mutation, then practice — with per-module progress and "continue where you left off". Optional side trips (modules with `optional: true`, such as "Side Trip: Testing in Context") are shown beside the main sequence: `[`/`]` and "continue" skip them on the main path, and their time is listed separately.
 - **Toolkit** (`#/toolkit`): refreshers for the background the book assumes (sets, logic, graphs, grammars, Java, JUnit…).
 - **Knowledge map** (`#/map`): the prerequisite graph of every concept, coloured by how well you know it; drag to pan, scroll to zoom, filter by module, click to refresh.
 - **A–Z index** (`#/index`) and **Progress** (`#/progress`: review list of "shaky" concepts, export/import/reset).

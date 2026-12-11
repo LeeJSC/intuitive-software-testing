@@ -373,3 +373,31 @@ Everything above still holds; these are the only additions.
    cookie, ic, tr, nf, mc, msg.
 7. **Learning-path order is unchanged** (no module reordering, no new main-path modules) — the user has not
    decided on splitting the Big Picture module.
+
+## v1.2 addition (2026-12-11): optional side-trip modules — frozen
+
+The user approved splitting the Big Picture module into a core part and an optional part.
+
+1. **Module field `optional?: boolean`** (only meaningful with `part: 'path'`). An optional module is a
+   *side trip*: it is listed with the learning path but is not a stop on the main "continue" chain.
+   - Navigation: the main path's next/previous chain skips optional modules. Inside an optional
+     module, lessons chain to each other; its last lesson's "next" returns to the main path (the first
+     lesson of the first non-optional module with a higher `order`), and its first lesson's "previous"
+     goes to the last lesson of the core module it hangs off (the nearest non-optional module with a
+     lower `order`).
+   - Home, module page, lesson header, progress, map, search: label it clearly as
+     "Optional side trip" (e.g. a pill/eyebrow), show it beside (not inside) the main sequence, and keep
+     its time estimate separate from the main-path totals ("~N min on the path · +M min optional").
+     Progress counts it, but "left on the path" figures exclude it.
+   - Validator: accepts `optional` (boolean only; error otherwise).
+2. **Big Picture split.** `big-picture` (order 10) keeps the 11 core lessons:
+   why-test, testing-limits, fault-error-failure, rip-model, test-case-anatomy, test-requirement,
+   coverage-criterion, coverage-level, infeasible-test-requirements, subsumption, four-structures.
+   New module **`big-picture-context`**, title "Side Trip: Testing in Context", `part: 'path'`,
+   `order: 11`, `optional: true`, holding the 11 context lessons:
+   testing-vs-debugging, observability-controllability, test-activities, testing-levels,
+   verification-vs-validation, beizer-maturity, generator-vs-recognizer, good-criterion-traits,
+   black-box-white-box, top-down-bottom-up, static-vs-dynamic-testing.
+   Concept ids are unchanged (URLs and links keep working); only `module` fields and module lists change.
+   The in-lesson "Context lesson: skim on a first pass" callouts become "Optional side trip" notes.
+   This supersedes v1.1 §7 for this one module; all other module order is unchanged.

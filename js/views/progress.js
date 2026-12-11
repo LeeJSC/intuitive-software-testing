@@ -5,7 +5,7 @@ import { app } from '../state.js';
 import { href } from '../router.js';
 import { getProgress, resetProgress, exportAll, importAll, persistent } from '../store.js';
 import { chip, moduleColor } from '../links.js';
-import { stats, progressBar, timeOf } from './common.js';
+import { stats, progressBar, timeOf, sideTripPill, plusOptional } from './common.js';
 import { toast } from '../toast.js';
 
 export function progressView(main) {
@@ -27,10 +27,13 @@ export function progressView(main) {
   const stale = ids.filter((id) => p.visited[id] && Date.now() - p.visited[id] > WEEK && !['got', 'shaky', 'new'].includes(p.assess[id]) && !missed.includes(id)).slice(0, 12);
   const stat = (n, label, cls = '') => h('div', { class: `stat ${cls}` }, h('span', { class: 'stat-n' }, String(n)), h('span', { class: 'stat-l' }, label));
 
+  // Main modules in order, each followed by the side trips that hang off it (SPEC v1.2).
+  const pathRows = [...model.sideModules.filter((m) => !model.hostOf(m.id)),
+    ...model.mainModules.flatMap((m) => [m, ...model.sideTripsOf(m.id)])];
   const moduleRows = (mods) => h('div', { class: 'mod-rows' }, mods.map((m) => {
     const st = stats(m.concepts);
-    return h('div', { class: 'mod-row', style: { '--mc': moduleColor(m.id) } },
-      h('a', { class: 'mod-name', href: href('module', m.id) }, h('span', { class: 'swatch' }), m.title),
+    return h('div', { class: `mod-row${m.optional ? ' mod-row-side' : ''}`, style: { '--mc': moduleColor(m.id) } },
+      h('a', { class: 'mod-name', href: href('module', m.id) }, h('span', { class: 'swatch' }), m.optional ? [sideTripPill('Optional'), ' '] : null, m.title),
       progressBar(st),
       h('span', { class: 'small muted mod-nums' }, `${st.visited}/${st.total}`, st.got ? ` · ${st.got} ✓` : '', st.shaky ? ` · ${st.shaky} shaky` : '',
         (() => { const t = timeOf(m.concepts); return t.left > 0 ? ` · ${t.leftText} left` : ''; })()));
@@ -58,7 +61,7 @@ export function progressView(main) {
       stat(all.got, 'marked “Got it”', 'ok'),
       stat(all.shaky, 'marked “Shaky”', 'warn'),
       stat(quizzes.length ? `${firstTry}/${quizzes.length}` : '—', 'quizzes right first try'),
-      pathTime.left > 0 ? stat(pathTime.leftText, `left on the learning path (of ${pathTime.totalText})`) : stat('✓', 'every path lesson opened')),
+      pathTime.left > 0 ? stat(pathTime.leftText, `left on the learning path (of ${pathTime.totalText}${plusOptional(model.sideSeq)})`) : stat('✓', 'every path lesson opened')),
     h('section', { class: 'review' },
       h('h2', null, 'Review next'),
       shaky.length || fresh.length || missed.length || stale.length
@@ -67,7 +70,7 @@ export function progressView(main) {
           shaky.length ? h('div', null, h('p', { class: 'label' }, 'Shaky — worth a second pass'), h('div', { class: 'chips' }, shaky.map((id) => chip(id)))) : null,
           fresh.length ? h('div', null, h('p', { class: 'label' }, 'Marked “New to me”'), h('div', { class: 'chips' }, fresh.map((id) => chip(id)))) : null]
         : h('p', { class: 'muted' }, 'Nothing flagged. At the end of each lesson, mark how it feels — shaky concepts and quizzes you missed collect here.')),
-    h('section', null, h('h2', null, 'Learning path'), moduleRows(model.pathModules)),
+    h('section', null, h('h2', null, 'Learning path'), moduleRows(pathRows)),
     model.toolkitModules.length ? h('section', null, h('h2', null, 'Toolkit'), moduleRows(model.toolkitModules)) : null,
     h('section', { class: 'data-actions' },
       h('h2', null, 'Your data'),

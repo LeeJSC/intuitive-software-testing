@@ -43,3 +43,14 @@ export function timeOf(ids) {
   const left = sumMinutes(ids.filter((id) => mastery(id) === 'unseen'), look);
   return { total, left, totalText: fmtMinutes(total), leftText: fmtMinutes(left) };
 }
+
+/** The "Optional side trip" label for optional modules (SPEC v1.2). */
+export function sideTripPill(text = 'Optional side trip') {
+  return h('span', { class: 'pill-side' }, text);
+}
+
+/** " · +45 min optional" for side-trip concept ids (empty when there are none). */
+export function plusOptional(ids) {
+  if (!ids.length) return '';
+  return ` · +${timeOf(ids).totalText.replace(/^~/, '')} optional`;
+}

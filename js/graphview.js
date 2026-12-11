@@ -31,10 +31,10 @@ export function conceptGraph({ ids, focusId = null, faded = new Set(), compact =
  * Module overview for the knowledge map: one node per module, an edge A → B when some concept
  * in B builds directly on a concept in A. Nodes link to the module's own map.
  */
-export function moduleGraph({ modules, label = (m) => m.title, cls = () => 'm-unseen' }) {
+export function moduleGraph({ modules, label = (m) => m.title, cls = () => 'm-unseen', aria = () => null }) {
   const model = app.model;
   const ids = new Set(modules.map((m) => m.id));
-  const nodes = modules.map((m) => ({ id: m.id, group: m.part, title: label(m), cls: cls(m), color: moduleColor(m.id), href: href('map', null, { m: m.id }), aria: `${m.title}: open its part of the map` }));
+  const nodes = modules.map((m) => ({ id: m.id, group: m.part, title: label(m), cls: cls(m), color: moduleColor(m.id), href: href('map', null, { m: m.id }), aria: aria(m) || `${m.title}: open its part of the map` }));
   const seen = new Set();
   const edges = [];
   for (const m of modules) for (const cid of m.concepts) for (const p of model.concept(cid)?.prereqs || []) {

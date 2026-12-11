@@ -8,7 +8,7 @@ import { finalizeContent } from '../render.js';
 import { chip, masteryPill, moduleColor } from '../links.js';
 import { markVisited, markLast, mastery, setAssessment, getSettings, setSetting, MASTERY_LABEL } from '../store.js';
 import { conceptMinutes, fmtMinutes } from '../timing.js';
-import { timeOf } from './common.js';
+import { timeOf, sideTripPill } from './common.js';
 import { conceptGraph, wireHover } from '../graphview.js';
 import { notFoundView } from './notfound.js';
 
@@ -38,6 +38,7 @@ export function lessonView(main, route, scope) {
     h('h1', { class: 'lesson-title', tabindex: '-1' }, c.title),
     c.hook ? h('p', { class: 'lede', html: c.hook }) : null);
   const meta = h('div', { class: 'lesson-meta' });
+  if (mod && mod.optional) meta.append(h('a', { class: 'badge badge-side', href: href('module', mod.id), title: 'Not a stop on the main learning path: take it any time, or skip it for now.' }, 'Optional side trip'));
   const mins = conceptMinutes(c);
   const modLeft = mod && mod.part === 'path' ? timeOf(mod.concepts.filter((id) => id !== c.id)) : null;
   meta.append(h('span', {
@@ -78,7 +79,7 @@ export function lessonView(main, route, scope) {
   }
 
   // pager
-  article.append(pager(c));
+  article.append(...pager(c));
   main.append(article);
   finalizeContent(article, { selfId: c.id, queue });
 
@@ -154,13 +155,21 @@ function pager(c) {
     if (!id) return h('span', { class: 'pager-spacer' });
     const k = model.concept(id);
     const otherModule = k.module !== c.module ? model.module(k.module) : null;
+    const fromSide = otherModule && model.module(c.module)?.optional;
+    const modLabel = fromSide ? (dir === 'next' ? 'Back on the main path' : 'Back to the main path') : dir === 'next' ? 'Next module' : 'Previous module';
     return h('a', { class: `pager-card ${dir}`, href: href('concept', id), rel: dir },
       h('span', { class: 'pager-dir' }, dir === 'prev' ? [icon(icons.back), ' Previous'] : ['Next ', icon(icons.next)],
         h('kbd', { class: 'pager-key' }, dir === 'prev' ? '[' : ']')),
-      otherModule ? h('span', { class: 'pager-mod' }, `${dir === 'next' ? 'Next module' : 'Previous module'}: ${otherModule.title}`) : null,
+      otherModule ? h('span', { class: 'pager-mod' }, `${modLabel}: ${otherModule.title}`) : null,
       h('span', { class: 'pager-title' }, k.title));
   };
-  return h('nav', { class: 'pager', 'aria-label': 'Lesson navigation' }, card(prev, 'prev'), card(next, 'next'));
+  const nav = h('nav', { class: 'pager', 'aria-label': 'Lesson navigation' }, card(prev, 'prev'), card(next, 'next'));
+  // Last lesson of a main module with side trips: offer them without putting them on the chain (SPEC v1.2).
+  const mod = model.module(c.module);
+  const trips = mod && !mod.optional && mod.part === 'path' && mod.concepts[mod.concepts.length - 1] === c.id ? model.sideTripsOf(mod.id) : [];
+  if (!trips.length) return [nav];
+  return [nav, ...trips.map((t) => h('p', { class: 'side-note' }, sideTripPill(), ' Before you move on, or any time later: ',
+    h('a', { href: href('module', t.id) }, t.title), ` (${t.concepts.length} ${t.concepts.length === 1 ? 'lesson' : 'lessons'}, +${timeOf(t.concepts).totalText.replace(/^~/, '')} optional).`))];
 }
 
 /** Direct prereqs as chips, plus not-yet-started prereqs of those (depth 2) behind a toggle (F-ux-08). */

@@ -296,6 +296,30 @@ a.clink-missing { color: var(--muted); text-decoration: underline dashed; text-d
 .stop-card:hover .stop-go, .stop-go:focus-visible { display: inline-flex; }
 .stop-go { align-items: center; gap: .2rem; font: 600 .85rem/1 var(--font-sans); text-decoration: none; padding: .4rem .6rem; border-radius: 8px; background: var(--accent-soft); }
 .stop-card:hover .stop-count { visibility: hidden; }
+/* optional side trips (SPEC v1.2): a dashed branch beside the main sequence, never a numbered stop */
+.pill-side { display: inline-flex; align-items: center; font: 600 .7rem/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; padding: .34em .6em; border-radius: 99px; border: 1px dashed var(--accent-2); background: color-mix(in srgb, var(--accent-2) 10%, var(--surface)); color: var(--accent-2); white-space: nowrap; }
+.side-trips { grid-column: 2; display: grid; gap: .6rem; margin: -.3rem 0 0 1.4rem; position: relative; }
+.side-trips::before { content: ""; position: absolute; left: -1.4rem; top: -.4rem; width: 1.1rem; height: 1.6rem; border-left: 2px dashed var(--border); border-bottom: 2px dashed var(--border); border-bottom-left-radius: 8px; }
+.journey + .side-trips { margin: -2rem 0 3rem 3.3rem; }
+.side-trip { padding: .8rem 1rem; border-radius: var(--radius); background: var(--surface-2); border: 1px dashed color-mix(in srgb, var(--mc) 60%, var(--border)); }
+.side-trip-title { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.side-trip-title h3 { margin: 0; font-size: 1.02rem; }
+.side-trip .stop-head { margin-bottom: .3rem; }
+.side-trip .stop-blurb { font-size: .9rem; margin-bottom: .5rem; }
+.side-trip .stop-go { position: static; display: inline-flex; margin-top: .6rem; }
+.side-trip.done .pill-side { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+.side-note { display: flex; align-items: center; gap: .3rem .45rem; flex-wrap: wrap; font-size: .92rem; color: var(--muted); margin: .9rem 0 0; }
+.lesson > .side-note { margin-top: .8rem; }
+.eyebrow-side { text-transform: none; letter-spacing: .01em; font-size: .8rem; }
+.badge-side { color: var(--accent-2); border-style: dashed; border-color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 8%, var(--surface)); }
+.badge-side:hover { color: var(--accent); border-color: var(--accent); }
+.badge-side:focus-visible, .side-note a:focus-visible, .side-trip a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gnode.side .gbox { stroke-dasharray: 5 3; }
+@media (max-width: 640px) {
+  .side-trips { margin-left: .4rem; }
+  .side-trips::before { display: none; }
+  .journey + .side-trips { margin-left: 0; }
+}
 .shelf { margin-bottom: 3rem; }
 .shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .9rem; margin-bottom: 1rem; }
 .shelf-card { padding: 1rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--mc); }
@@ -667,6 +691,8 @@ textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 2px
 .mod-name { display: inline-flex; align-items: center; gap: .5rem; color: var(--text); text-decoration: none; font-size: .95rem; }
 .mod-name:hover { color: var(--accent); }
 .mod-nums { font-variant-numeric: tabular-nums; }
+.mod-row-side .mod-name { padding-left: 1.1rem; }
+.mod-row-side .pbar { opacity: .85; }
 @media (max-width: 640px) { .mod-row { grid-template-columns: 1fr; gap: .3rem; } }
 
 .notfound { max-width: 40rem; margin: 3rem auto; text-align: center; }

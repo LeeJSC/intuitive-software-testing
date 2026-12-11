@@ -37,6 +37,8 @@ export function buildModel(raw) {
       title: m.title || m.id,
       part: m.part === 'toolkit' ? 'toolkit' : 'path',
       order: typeof m.order === 'number' ? m.order : 999,
+      // SPEC v1.2: an optional path module is a side trip, not a stop on the main chain.
+      optional: m.part !== 'toolkit' && m.optional === true,
       blurb: m.blurb || '',
       concepts: [],
       _listed: arr(m.concepts),
@@ -74,9 +76,20 @@ export function buildModel(raw) {
   const modules = [...moduleById.values()].sort(byOrder);
   const pathModules = modules.filter((m) => m.part === 'path');
   const toolkitModules = modules.filter((m) => m.part === 'toolkit');
+  // Main path = non-optional path modules; side trips (optional) hang off the main module before them.
+  const mainModules = pathModules.filter((m) => !m.optional);
+  const sideModules = pathModules.filter((m) => m.optional);
+  const hostOf = new Map(); // side-trip id -> nearest earlier main module (or null)
+  const rejoinOf = new Map(); // side-trip id -> first later main module (or null)
+  for (const m of sideModules) {
+    const k = pathModules.indexOf(m);
+    hostOf.set(m.id, pathModules.slice(0, k).reverse().find((x) => !x.optional) || null);
+    rejoinOf.set(m.id, pathModules.slice(k + 1).find((x) => !x.optional) || null);
+  }
 
-  // Global learning sequence: toolkit sequence and path sequence are separate.
-  const pathSeq = pathModules.flatMap((m) => m.concepts);
+  // Global learning sequence: toolkit sequence and (main) path sequence are separate.
+  const pathSeq = mainModules.flatMap((m) => m.concepts);
+  const sideSeq = sideModules.flatMap((m) => m.concepts);
   const toolkitSeq = toolkitModules.flatMap((m) => m.concepts);
 
   const dependents = new Map();
@@ -92,15 +105,42 @@ export function buildModel(raw) {
   const moduleIndex = new Map(modules.map((m, i) => [m.id, i]));
 
   return {
-    modules, concepts, conceptById, moduleById, pathModules, toolkitModules,
-    pathSeq, toolkitSeq, dependents, moduleIndex, problems,
+    modules, concepts, conceptById, moduleById, pathModules, toolkitModules, mainModules, sideModules,
+    pathSeq, sideSeq, toolkitSeq, dependents, moduleIndex, problems,
     concept: (id) => conceptById.get(id),
     module: (id) => moduleById.get(id),
     moduleOf: (id) => moduleById.get(conceptById.get(id)?.module),
+    /** Main module a side trip hangs off (null for main/toolkit modules or a side trip with nothing before it). */
+    hostOf: (mid) => hostOf.get(mid) || null,
+    /** Main module the learner returns to after a side trip. */
+    rejoinOf: (mid) => rejoinOf.get(mid) || null,
+    /** Side trips hanging off a main module. */
+    sideTripsOf: (mid) => sideModules.filter((s) => hostOf.get(s.id)?.id === mid),
+    /** Previous/next module for a module page: main modules skip side trips; a side trip sits between host and rejoin. */
+    moduleNeighbors(mid) {
+      const m = moduleById.get(mid);
+      if (!m) return { prev: null, next: null };
+      if (m.optional) return { prev: hostOf.get(m.id) || null, next: rejoinOf.get(m.id) || null };
+      const list = m.part === 'toolkit' ? toolkitModules : mainModules;
+      const i = list.indexOf(m);
+      return { prev: list[i - 1] || null, next: list[i + 1] || null };
+    },
     neighbors(id) {
       const c = conceptById.get(id);
       if (!c) return { prev: null, next: null };
-      const seq = moduleById.get(c.module)?.part === 'toolkit' ? toolkitSeq : pathSeq;
+      const m = moduleById.get(c.module);
+      if (m && m.optional) {
+        // Side trip: chain inside the module; exits go back to the main path (SPEC v1.2 §1).
+        const i = m.concepts.indexOf(id);
+        const k = pathModules.indexOf(m);
+        const before = pathModules.slice(0, k).filter((x) => !x.optional).flatMap((x) => x.concepts);
+        const after = pathModules.slice(k + 1).filter((x) => !x.optional).flatMap((x) => x.concepts);
+        return {
+          prev: i > 0 ? m.concepts[i - 1] : before[before.length - 1] || null,
+          next: i < m.concepts.length - 1 ? m.concepts[i + 1] : after[0] || null,
+        };
+      }
+      const seq = m?.part === 'toolkit' ? toolkitSeq : pathSeq;
       const i = seq.indexOf(id);
       return { prev: i > 0 ? seq[i - 1] : null, next: i >= 0 && i < seq.length - 1 ? seq[i + 1] : null };
     },

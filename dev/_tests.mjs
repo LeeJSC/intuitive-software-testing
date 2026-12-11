@@ -11,7 +11,7 @@ import { norm, stripTags, escapeHtml } from '../js/util.js';
 import * as store from '../js/store.js';
 import fixtures from './fixtures.js';
 import { whyNotEntries } from '../js/blocks.js';
-import { quizIssues } from '../tools/validate.mjs';
+import { quizIssues, moduleIssues } from '../tools/validate.mjs';
 
 let passed = 0; let failed = 0;
 async function test(name, fn) {
@@ -70,11 +70,50 @@ await test('tolerates broken content', () => {
   assert.equal(empty.concepts.length, 0);
 });
 await test('prev/next crosses module boundary', () => {
-  const [m1, m2] = model.pathModules;
+  const [m1, m2] = model.mainModules;
   const last = m1.concepts[m1.concepts.length - 1];
   assert.equal(model.neighbors(last).next, m2.concepts[0]);
   assert.equal(model.neighbors(m2.concepts[0]).prev, last);
   assert.equal(model.neighbors(model.pathSeq[0]).prev, null);
+});
+await test('optional side trip: off the main chain, chained inside, exits rejoin the path', () => {
+  const side = model.module('fx-side');
+  assert.equal(side.optional, true);
+  assert.ok(model.pathModules.includes(side), 'listed with the path');
+  assert.ok(!model.mainModules.includes(side) && model.sideModules.includes(side));
+  assert.ok(!model.pathSeq.includes('fx-levels') && model.sideSeq.includes('fx-levels'));
+  // main chain skips it: last lesson of fx-start -> first of fx-graphs
+  assert.equal(model.neighbors('fx-fef').next, 'fx-graph-model');
+  assert.equal(model.neighbors('fx-graph-model').prev, 'fx-fef');
+  // inside the side trip
+  assert.equal(model.neighbors('fx-levels').next, 'fx-static');
+  assert.equal(model.neighbors('fx-static').prev, 'fx-levels');
+  // exits: first prev -> last lesson of the host; last next -> first lesson of the next main module
+  assert.equal(model.neighbors('fx-levels').prev, 'fx-fef');
+  assert.equal(model.neighbors('fx-static').next, 'fx-graph-model');
+  assert.equal(model.hostOf('fx-side').id, 'fx-start');
+  assert.equal(model.rejoinOf('fx-side').id, 'fx-graphs');
+  assert.deepEqual(model.sideTripsOf('fx-start').map((m) => m.id), ['fx-side']);
+  assert.deepEqual(model.sideTripsOf('fx-graphs'), []);
+  // module pager skips it on the main path; a side trip sits between host and rejoin
+  assert.equal(model.moduleNeighbors('fx-start').next.id, 'fx-graphs');
+  assert.equal(model.moduleNeighbors('fx-graphs').prev.id, 'fx-start');
+  assert.equal(model.moduleNeighbors('fx-side').prev.id, 'fx-start');
+  assert.equal(model.moduleNeighbors('fx-side').next.id, 'fx-graphs');
+  // only part 'path' modules can be optional; non-boolean truthy values do not count
+  const m2 = buildModel({ modules: [
+    { id: 't', title: 'T', part: 'toolkit', order: 0, optional: true, concepts: [] },
+    { id: 'p', title: 'P', part: 'path', order: 10, optional: 'yes', concepts: [] }], concepts: [] });
+  assert.equal(m2.module('t').optional, false);
+  assert.equal(m2.module('p').optional, false);
+});
+await test('side-trip time is kept apart from the main-path total', () => {
+  const look = (id) => model.concept(id);
+  const main = sumMinutes(model.pathSeq, look);
+  const side = sumMinutes(model.sideSeq, look);
+  const all = sumMinutes(model.pathModules.flatMap((m) => m.concepts), look);
+  assert.ok(side > 0);
+  assert.ok(Math.abs(main + side - all) < 1e-9);
 });
 await test('dependents', () => {
   for (const c of model.concepts) for (const p of c.prereqs) if (model.concept(p)) assert.ok(model.dependents.get(p).includes(c.id));
@@ -341,6 +380,14 @@ await test('multi-select shows selected-but-wrong and missed entries', () => {
   // missed entry with '' text is skipped; single-select never reports "missed"
   assert.deepEqual(whyNotEntries(wn, new Set([0]), new Set([3]), false).map((e) => [e.k, e.kind]), [[3, 'wrong']]);
   assert.deepEqual(whyNotEntries(undefined, new Set([0]), new Set([1]), false), []);
+});
+await test('validator accepts optional only as a boolean', () => {
+  const base = { id: 'm', title: 'M', part: 'path', order: 11, blurb: 'b', concepts: [] };
+  assert.deepEqual(moduleIssues(base), []);
+  assert.deepEqual(moduleIssues({ ...base, optional: true }), []);
+  assert.deepEqual(moduleIssues({ ...base, optional: false }), []);
+  for (const bad of ['true', 1, null, {}]) assert.equal(moduleIssues({ ...base, optional: bad }).length, 1, String(bad));
+  for (const m of fixtures.modules) assert.deepEqual(moduleIssues(m), []);
 });
 await test('validator rejects malformed whyNot', () => {
   const base = { t: 'quiz', q: 'q', choices: ['x', 'y', 'z'], answer: 0, why: 'w' };

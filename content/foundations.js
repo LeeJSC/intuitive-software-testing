@@ -43,14 +43,24 @@ const modules = [
     title: 'The Big Picture',
     part: 'path',
     order: 10,
-    blurb: 'Why we test, what can go wrong inside a program (fault → error → failure), what a test really is, and how coverage criteria turn “test everything” into a finite, measurable job built on four structures. Lessons marked “context” can be skimmed on a first pass.',
+    blurb: 'Why we test, what can go wrong inside a program (fault → error → failure), what a test really is, and how coverage criteria turn “test everything” into a finite, measurable job built on four structures. The wider vocabulary of testing in practice lives in an optional side trip, Testing in Context, that you can take whenever you like.',
     concepts: [
-      'why-test', 'testing-limits', 'fault-error-failure', 'rip-model', 'testing-vs-debugging',
-      'test-case-anatomy', 'observability-controllability', 'test-activities', 'testing-levels',
-      'verification-vs-validation', 'beizer-maturity', 'test-requirement', 'coverage-criterion',
-      'coverage-level', 'infeasible-test-requirements', 'generator-vs-recognizer', 'subsumption',
-      'good-criterion-traits', 'four-structures', 'black-box-white-box', 'top-down-bottom-up',
-      'static-vs-dynamic-testing',
+      'why-test', 'testing-limits', 'fault-error-failure', 'rip-model', 'test-case-anatomy',
+      'test-requirement', 'coverage-criterion', 'coverage-level', 'infeasible-test-requirements',
+      'subsumption', 'four-structures',
+    ],
+  },
+  {
+    id: 'big-picture-context',
+    title: 'Side Trip: Testing in Context',
+    part: 'path',
+    order: 11,
+    optional: true,
+    blurb: 'Where testing sits in real projects: debugging, observability, test activities and levels, verification and validation, test-process maturity, and the older vocabulary (black-box, top-down, static) you will still hear at work. These lessons give context and vocabulary that later lessons link to; none is needed for the next stop, so take them any time.',
+    concepts: [
+      'testing-vs-debugging', 'observability-controllability', 'test-activities', 'testing-levels',
+      'verification-vs-validation', 'beizer-maturity', 'generator-vs-recognizer', 'good-criterion-traits',
+      'black-box-white-box', 'top-down-bottom-up', 'static-vs-dynamic-testing',
     ],
   },
 ];
@@ -1196,12 +1206,12 @@ concepts.push({
     { t: 'h', text: 'Roadmap of this module' },
     { t: 'list', ordered: true, items: [
       'What can go wrong inside a program: ' + L('fault-error-failure', 'fault, error, failure') + ' and the ' + L('rip-model', 'RIP model') + '.',
-      'What a test really is: ' + L('test-case-anatomy', 'its parts') + ', and how ' + L('observability-controllability', 'observability and controllability') + ' affect it.',
-      'How testing fits into development: ' + L('test-activities', 'activities') + ', ' + L('testing-levels', 'levels') + ', ' + L('beizer-maturity', 'mindsets') + ' (context lessons: skim them on a first pass).',
+      'What a test really is: ' + L('test-case-anatomy', 'its parts') + '.',
       'The core machinery: ' + L('test-requirement', 'test requirements') + ', ' + L('coverage-criterion', 'criteria') + ', ' + L('coverage-level', 'coverage level') + ', ' + L('infeasible-test-requirements', 'infeasibility') + ', ' + L('subsumption', 'subsumption') + '.',
-      'The map of the course, then some older vocabulary you will still hear at work (context again).',
+      'The map of the course: ' + L('four-structures', 'four structures') + ', and the order this course visits them in.',
     ] },
-    { t: 'p', html: 'In a hurry? The <b>core thread</b> is why test → limits → fault/error/failure → RIP → test case → test requirement → criterion → coverage level → infeasibility → subsumption → the map. Lessons marked “context” add vocabulary and can wait.' },
+    { t: 'p', html: 'That is the <b>core thread</b>: why test → limits → fault/error/failure → RIP → test case → test requirement → criterion → coverage level → infeasibility → subsumption → the map. Eleven short lessons, then the course moves on to input spaces.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip: Testing in Context', html: 'How testing fits into development (' + L('test-activities', 'activities') + ', ' + L('testing-levels', 'levels') + ', ' + L('beizer-maturity', 'mindsets') + ', ' + L('observability-controllability', 'observability and controllability') + ') and some older vocabulary you will still hear at work live in a separate side trip. Later lessons link to it when a term comes up, so take it whenever you like.' },
     { t: 'quiz', q: 'Which statement best captures the book’s organising idea?', choices: ['Every artifact needs its own special testing technique', 'Testing is mostly about tools and automation', 'A few criteria over four abstract structures cover most techniques', 'Testing should start only after the code is finished'], answer: 2, why: 'Model the artifact as an input space, a graph, a logic expression or a syntax, and that structure’s criteria apply, whether the artifact is code, a design or a specification. That is why the book (and this course) has one part per structure.', whyNot: ['That is the older view the book argues against: the same few criteria apply to code, designs and specifications.', 'Tools run tests, but choosing good tests is the hard, human part; this course is about that choice.', '', 'The book argues the opposite: tests can be designed as soon as requirements exist.'] },
   ],
 });
@@ -1324,7 +1334,7 @@ concepts.push({
 concepts.push({
   id: 'testing-vs-debugging',
   title: 'Testing vs. Debugging',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Testing runs the software to find failures; debugging starts from a failure and hunts for the fault. Different activities, different skills.',
   aliases: ['debugging', 'test failure'],
@@ -1344,7 +1354,7 @@ concepts.push({
     ] },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('test-case-anatomy', 'anatomy of a test case') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('test-case-anatomy', 'anatomy of a test case') + '.' },
     { t: 'callout', kind: 'analogy', html: 'A smoke alarm (testing) tells you there is a fire somewhere. Firefighters searching room by room for its source (debugging) are doing a different job — one that is much easier when the alarm was placed well.' },
     { t: 'definition', term: 'Testing, test failure, debugging (Defs. 1.6–1.8)', html: '<b>Testing</b>: “evaluating software by observing its execution” (the book’s own words). <b>Test failure</b>: a run that ends in a failure. <b>Debugging</b>: starting from a failure and searching for the fault behind it.' },
     { t: 'exercise', prompt: 'Sort into testing or debugging: (a) running the nightly regression suite; (b) stepping through a failing test in a debugger; (c) writing a new test for the boundary age = 12; (d) adding print statements to see where an invoice total goes wrong; (e) bisecting recent commits to find which change broke a test.', solution: 'Testing: (a), (c): they run software to look for failures. Debugging: (b), (d), (e): each starts from a known failure and narrows down where the fault is (bisecting finds the change that introduced it).' },
@@ -1400,7 +1410,7 @@ concepts.push({
 concepts.push({
   id: 'observability-controllability',
   title: 'Observability and Controllability',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Can you feed the software the inputs you need (controllability)? Can you see what it did (observability)? Low either way makes testing hard.',
   aliases: ['observability', 'controllability', 'software observability', 'software controllability'],
@@ -1420,7 +1430,7 @@ concepts.push({
     ] },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('test-requirement', 'test requirements') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('test-requirement', 'test requirements') + '.' },
     { t: 'callout', kind: 'analogy', title: 'The jelly-bean dilemma', html: 'Your job is to taste one Lemon bean. Lemon and Apricot beans are both yellow. Before tasting, how do you pick a Lemon one? You can’t fully <i>control</i> which flavour you get. That is a controllability problem — and it appears in software whenever you cannot directly set the conditions you want to test.' },
     { t: 'predict', q: 'A thermostat method reads a temperature sensor and switches a heater relay; it returns nothing. You want to test “heater on below 18 °C”. What two things make this test hard?', reveal: 'Getting the input in: making the sensor read 17 °C on demand. Getting the result out: seeing the relay switch, since the method returns nothing. Those are <b>controllability</b> and <b>observability</b>.' },
     { t: 'definition', term: 'Observability and controllability (Defs. 1.11–1.12, in our words)', html: '<b>Software observability</b>: how easily you can see what a program does — its outputs, what it changes in its environment, how it talks to other hardware and software. <b>Software controllability</b>: how easily you can hand a program the inputs it needs — values, operations or behaviours.' },
@@ -1446,7 +1456,7 @@ concepts.push({
 concepts.push({
   id: 'test-activities',
   title: 'What Test Engineers Actually Do',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Design tests (from criteria or human insight), turn them into executable scripts, run them, evaluate the results — and automate the drudgery.',
   aliases: ['test engineer', 'test manager', 'test design', 'test automation', 'revenue task', 'excise task'],
@@ -1463,7 +1473,7 @@ concepts.push({
     { t: 'p', html: 'Design → instantiate → execute → evaluate, overseen by a test manager. <b>Revenue tasks</b> contribute directly to the solution (choosing what to test); <b>excise tasks</b> are necessary chores (rerunning, comparing, updating expected results) and are the ones to automate.' },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('test-requirement', 'test requirements') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('test-requirement', 'test requirements') + '.' },
     { t: 'callout', kind: 'intuition', html: 'Think of a restaurant: deciding the menu (design), prepping ingredients into dishes (instantiation), serving (execution) and checking the plates that come back (evaluation). Washing dishes is essential but adds no flavour — that is an excise task, and you buy a dishwasher for it.' },
     { t: 'steps', title: 'The test engineer’s pipeline (book Fig. 1.1)', items: [
       { title: '1 · Design', html: 'Analyse the artifact and create <b>test requirements</b>, usually from a ' + L('coverage-criterion', 'coverage criterion') + '; human-based design adds domain knowledge and hunches about likely problems.' },
@@ -1486,7 +1496,7 @@ concepts.push({
 concepts.push({
   id: 'testing-levels',
   title: 'Testing Levels and the V-Model',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Each development step has a matching test level: requirements ↔ acceptance, architecture ↔ system, subsystems ↔ integration, modules ↔ module, code ↔ unit.',
   aliases: ['V-model', 'V model', 'acceptance testing', 'system testing', 'module testing', 'unit testing', 'intra-method testing', 'inter-class testing'],
@@ -1509,7 +1519,7 @@ concepts.push({
     ] },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('test-requirement', 'test requirements') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('test-requirement', 'test requirements') + '.' },
     { t: 'callout', kind: 'intuition', html: 'You test a bridge’s bolts in a lab, its girders on a rig, the joints as they are assembled, and finally drive trucks over the finished bridge. Each test level answers a different question, and a cracked bolt is far cheaper to find in the lab than by watching trucks.' },
     { t: 'widget', type: 'fnd-v-model', config: {}, caption: 'Click each level to see what it checks, who usually does it, and a real fault it would (or should) have caught.' },
     { t: 'definition', term: 'Test levels (book §1.1.1)', html: '<b>Acceptance testing</b>: assess software with respect to requirements. <b>System testing</b>: with respect to architectural design. <b>Integration testing</b>: with respect to subsystem design. <b>Module testing</b>: with respect to detailed design. <b>Unit testing</b>: with respect to implementation.' },
@@ -1536,7 +1546,7 @@ concepts.push({
 concepts.push({
   id: 'verification-vs-validation',
   title: 'Verification vs. Validation',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Verification: did we build it right (each phase meets the previous phase’s requirements)? Validation: did we build the right thing for its intended use?',
   aliases: ['verification', 'validation', 'IV&V', 'independent verification and validation'],
@@ -1556,7 +1566,7 @@ concepts.push({
     ] },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('test-requirement', 'test requirements') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('test-requirement', 'test requirements') + '.' },
     { t: 'callout', kind: 'analogy', html: 'A tailor <b>verifies</b> that the suit matches the measurements on the order form. The customer <b>validates</b> it by wearing it to the wedding. A suit can match every measurement and still be the wrong suit for a wedding.' },
     { t: 'definition', term: 'Validation and verification (Defs. 1.1–1.2)', html: '<b>Validation</b>: checking, once development is finished, that the software complies with its intended use. <b>Verification</b>: checking, for a given phase of the development process, that what the phase produced satisfies the requirements laid down in the phase before it.' },
     { t: 'exercise', prompt: 'Verification or validation? (a) Checking the code of <code>withdraw</code> against its effects comment. (b) Pilots fly a new autopilot in a simulator and judge whether it behaves as they need. (c) A review confirms the design covers every requirement. (d) A beta test with real shop owners.', solution: 'Verification: (a), (c): one artifact is checked against the one before it. Validation: (b), (d): domain users judge the finished product against its intended use.' },
@@ -1569,7 +1579,7 @@ concepts.push({
 concepts.push({
   id: 'beizer-maturity',
   title: 'Beizer’s Maturity Levels: Why Do We Test?',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Level 0: testing = debugging. 1: show it works. 2: show it fails. 3: reduce risk. 4: a mental discipline for quality. Your goal shapes your tests.',
   aliases: ['Beizer levels', 'testing maturity levels', 'test process maturity', 'level 4 thinking'],
@@ -1593,7 +1603,7 @@ concepts.push({
     ] },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('test-requirement', 'test requirements') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('test-requirement', 'test requirements') + '.' },
     { t: 'callout', kind: 'analogy', title: 'The spell-checker', html: 'You could think a spell-checker exists to find misspelled words. Its best purpose is to make you a better speller: every flagged word is a chance to learn. Level-4 testing is the same — testers help developers learn to produce better software.' },
     { t: 'widget', type: 'fnd-maturity-ladder', config: {}, caption: 'Read each rung, then classify the statements. Which rung describes your team?' },
     { t: 'h', text: 'Why each level gives way to the next' },
@@ -1754,7 +1764,7 @@ concepts.push({
 concepts.push({
   id: 'generator-vs-recognizer',
   title: 'Generators vs. Recognizers (using criteria two ways)',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Use a criterion to generate tests that satisfy it, or to measure tests you already have. Measuring is far easier, so coverage is often called a metric.',
   aliases: ['generator', 'recognizer', 'test data generator', 'coverage metric tool'],
@@ -1774,7 +1784,7 @@ concepts.push({
     ] },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('subsumption', 'subsumption') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('subsumption', 'subsumption') + '.' },
     { t: 'callout', kind: 'analogy', html: 'Writing a sudoku with exactly one solution is hard (generation). Checking whether a filled-in grid is valid is easy (recognition). Testing criteria are similar: building tests that hit every requirement is much harder than checking which requirements given tests hit.' },
     { t: 'compare', items: [
       { title: 'Use 1: generate directly', html: 'Design test values specifically to satisfy each TR. Most obvious, assumed in much research — but hard without tool support.' },
@@ -1837,7 +1847,7 @@ concepts.push({
 concepts.push({
   id: 'good-criterion-traits',
   title: 'What Makes a Coverage Criterion Good?',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Three forces pull against each other: how hard it is to compute the test requirements, how hard it is to generate tests, and how well those tests reveal faults.',
   aliases: ['good coverage criterion', 'criterion cost benefit', 'comparing criteria'],
@@ -1855,7 +1865,7 @@ concepts.push({
     { t: 'p', html: 'Balance these for your software: a pacemaker deserves stronger (costlier) criteria than a hobby web page.' },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('four-structures', 'the map of four structures') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('four-structures', 'the map of four structures') + '.' },
     { t: 'callout', kind: 'intuition', html: 'There is no single “best” criterion — the many criteria in this book exist partly because nobody has a definitive answer. A working engineer chooses, like choosing insurance: more coverage costs more; how much you buy depends on what you stand to lose.' },
     { t: 'table', head: ['Issue', 'Question', 'Example'], rows: [
       ['1 · Computing TRs', 'Can we even list the requirements, cheaply?', 'Statements: trivial. Data-flow du-paths: needs analysis. Prime paths: an algorithm. Mutants: generated by tools.'],
@@ -1921,7 +1931,7 @@ concepts.push({
 concepts.push({
   id: 'black-box-white-box',
   title: 'Black-Box and White-Box Testing (older terminology)',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Black-box tests come from external descriptions (specs, requirements); white-box tests from source code. The book’s model view makes the split matter less.',
   aliases: ['black-box testing', 'white-box testing', 'glass-box testing', 'specification-based testing', 'structural testing'],
@@ -1941,7 +1951,7 @@ concepts.push({
     ] },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('input-domain', 'the input domain, first technique of the course') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('input-domain', 'the input domain, first technique of the course') + '.' },
     { t: 'callout', kind: 'analogy', html: 'Testing a vending machine black-box: you read the label and push buttons. White-box: you open the panel and trace the wiring. Both are valuable — and both can be described as covering a model of the machine.' },
     { t: 'predict', q: 'A feature is in the spec but was never implemented. Which kind of test can reveal that: black-box or white-box?', reveal: 'Black-box. White-box tests are derived from code that exists, and missing code offers nothing to cover. A spec-derived test asks for the feature and fails.' },
     { t: 'definition', term: 'Black-box and white-box testing (Defs. 1.25–1.26, in our words)', html: '<b>Black-box testing</b>: tests are derived from descriptions of the software as seen from outside — specifications, requirements, design documents. <b>White-box testing</b>: tests are derived from the inside of the source code — its statements, branches and individual conditions.' },
@@ -1957,7 +1967,7 @@ concepts.push({
 concepts.push({
   id: 'top-down-bottom-up',
   title: 'Top-Down and Bottom-Up Testing (older terminology)',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Test main first and work down the call tree (top-down), or the leaves first and work up (bottom-up). Cyclic OO designs made the debate obsolete.',
   aliases: ['top-down testing', 'bottom-up testing', 'incremental integration'],
@@ -1977,7 +1987,7 @@ concepts.push({
     ] },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('input-domain', 'the input domain, first technique of the course') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('input-domain', 'the input domain, first technique of the course') + '.' },
     { t: 'callout', kind: 'analogy', html: 'Building and checking a company org chart: interview the CEO first and work down (top-down), or start with the people who manage nobody and work up (bottom-up).' },
     { t: 'definition', term: 'Top-down and bottom-up testing (Defs. 1.27–1.28)', html: 'Assume the software is a tree of procedures, edges are calls, and the root is the main procedure. <b>Top-down testing</b>: test the main procedure, then go down through the procedures it calls, and so on. <b>Bottom-up testing</b>: begin with the leaves of the tree (procedures that call nothing) and work upward to the root; a procedure is tested only once all of its children have been tested.' },
     { t: 'exercise', prompt: 'Call tree: <code>main</code> calls <code>parse</code> and <code>report</code>; <code>parse</code> calls <code>readLine</code>; <code>report</code> calls <code>format</code> and <code>print</code>. (a) Give a bottom-up testing order. (b) Testing top-down, which stubs do you need when you first test main? (c) What scaffolding do the first bottom-up tests need?', solution: '(a) readLine, format, print (any order), then parse and report, then main. (b) Stubs for parse and report. (c) A driver for each leaf: test code that calls readLine, format and print, since their real callers are not tested yet.' },
@@ -1990,7 +2000,7 @@ concepts.push({
 concepts.push({
   id: 'static-vs-dynamic-testing',
   title: 'Static vs. Dynamic Testing (older terminology)',
-  module: 'big-picture',
+  module: 'big-picture-context',
   kind: 'lesson',
   hook: 'Static testing examines software without running it (inspections, analysis); dynamic testing runs it with real inputs. In this book, “testing” means dynamic.',
   aliases: ['static testing', 'dynamic testing', 'software inspection', 'test strategy'],
@@ -2010,7 +2020,7 @@ concepts.push({
     ] },
   ],
   body: [
-    { t: 'callout', kind: 'aside', title: 'Context lesson: skim on a first pass', html: 'Useful background vocabulary, not a technique. On a first pass, skim it and carry on with the core thread (next core lesson: ' + L('input-domain', 'the input domain, first technique of the course') + '); come back when the term turns up.' },
+    { t: 'callout', kind: 'aside', title: 'Optional side trip', html: 'This lesson is part of an optional side trip: useful background vocabulary, not a technique the next lessons depend on. Read it now or whenever the term turns up; the core path continues with ' + L('input-domain', 'the input domain, first technique of the course') + '.' },
     { t: 'callout', kind: 'analogy', html: 'Proofreading a recipe (static) vs. cooking it and tasting the result (dynamic). Proofreading can catch “1 kg of salt”; only cooking reveals that the oven timing is wrong for your oven.' },
     { t: 'definition', term: 'Static and dynamic testing (Defs. 1.29–1.30, in our words)', html: '<b>Static testing</b>: examining software without running it — inspections, reviews, some kinds of analysis. <b>Dynamic testing</b>: running the program on real inputs and observing what it does.' },
     { t: 'exercise', prompt: 'Static or dynamic? (a) A code review meeting. (b) Running the JUnit suite. (c) A compiler warning that a variable may be used uninitialised. (d) A fuzzer sending random inputs to a parser. (e) A type checker.', solution: 'Static: (a), (c), (e): nothing is executed. Dynamic: (b), (d): the program runs on real inputs.' },

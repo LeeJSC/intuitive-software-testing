@@ -12,7 +12,7 @@ const only = onlyIdx >= 0 ? args[onlyIdx + 1] : null;
 
 const PKGS = ['foundations', 'isp', 'graphs', 'logic', 'syntax', 'practice'];
 const PREFIX = { foundations: 'fnd-', isp: 'isp-', graphs: 'gr-', logic: 'lg-', syntax: 'syn-', practice: 'prc-' };
-const ORDER = { foundations: [0, 10], isp: [20, 29], graphs: [30, 39], logic: [40, 49], syntax: [50, 59], practice: [60, 79] };
+const ORDER = { foundations: [0, 11], isp: [20, 29], graphs: [30, 39], logic: [40, 49], syntax: [50, 59], practice: [60, 79] };
 const ANCHORS = {
   foundations: 'sets boolean-logic truth-tables logical-equivalences implication directed-graphs graph-paths-and-cycles reachability regular-expressions grammars-bnf finite-state-machines counting-combinations java-essentials oo-essentials junit-basics program-state exceptions-and-control-flow why-test fault-error-failure rip-model testing-vs-debugging verification-vs-validation test-case-anatomy observability-controllability testing-levels beizer-maturity test-activities test-requirement coverage-criterion coverage-level infeasible-test-requirements subsumption good-criterion-traits generator-vs-recognizer four-structures black-box-white-box top-down-bottom-up static-vs-dynamic-testing',
   isp: 'input-domain partitioning interface-based-idm functionality-based-idm characteristics-blocks choosing-blocks-values boundary-values multiple-idms checking-idm all-combinations-coverage each-choice-coverage pair-wise-coverage t-wise-coverage base-choice-coverage multiple-base-choice-coverage isp-constraints isp-subsumption',
@@ -42,6 +42,13 @@ export function quizIssues(b) {
     if (!Array.isArray(b.whyNot) || b.whyNot.length !== n) out.push(`quiz whyNot must be an array with one entry per choice (${n < 0 ? '?' : n})`);
     else if (b.whyNot.some((x) => typeof x !== 'string')) out.push("quiz whyNot entries must be strings ('' for correct choices)");
   }
+  return out;
+}
+
+/** Pure checks for module-level fields beyond the required ones (SPEC v1.2 optional side trips). */
+export function moduleIssues(m) {
+  const out = [];
+  if (m.optional !== undefined && typeof m.optional !== 'boolean') out.push('optional must be a boolean (true or false)');
   return out;
 }
 
@@ -96,6 +103,7 @@ for (const pkg of PKGS) {
     moduleById.set(m.id, m); ownerOf.set('m:' + m.id, pkg);
     for (const f of ['title', 'part', 'order', 'blurb', 'concepts']) if (m[f] === undefined) err(pkg, `module ${m.id} missing ${f}`);
     if (!['toolkit', 'path'].includes(m.part)) err(pkg, `module ${m.id} part must be toolkit|path`);
+    for (const msg of moduleIssues(m)) err(pkg, `module ${m.id}: ${msg}`);
     const [lo, hi] = ORDER[pkg];
     if (typeof m.order !== 'number' || m.order < (pkg === 'foundations' ? 0 : lo) || m.order > hi) err(pkg, `module ${m.id} order ${m.order} outside ${lo}-${hi}`);
   }

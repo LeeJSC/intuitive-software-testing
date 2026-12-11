@@ -5,7 +5,7 @@ import { app } from '../state.js';
 import { href } from '../router.js';
 import { getProgress, mastery, MASTERY_LABEL } from '../store.js';
 import { chip, moduleColor } from '../links.js';
-import { stats, progressBar, firstUnfinished, timeOf } from './common.js';
+import { stats, progressBar, firstUnfinished, timeOf, sideTripPill, plusOptional } from './common.js';
 import { conceptMinutes, fmtMinutes } from '../timing.js';
 import { plural } from '../util.js';
 
@@ -42,13 +42,13 @@ export function homeView(main) {
   const tMod = model.moduleOf(target.id);
   const nextUp = lastC ? model.neighbors(lastC.id).next : null;
   const firstTool = model.toolkitSeq[0];
-  const firstMod = model.pathModules[0];
+  const firstMod = model.mainModules[0];
   const firstModTime = firstMod ? timeOf(firstMod.concepts) : null;
   page.append(h('section', { class: 'continue', 'aria-label': lastC ? 'Continue where you left off' : 'Start here' },
     h('div', { class: 'continue-main' },
       h('p', { class: 'eyebrow' }, lastC ? 'Continue where you left off' : 'Start here'),
       h('h2', null, h('a', { href: href('concept', target.id) }, target.title)),
-      h('p', { class: 'muted' }, tMod ? tMod.title : '', ' · ', fmtMinutes(conceptMinutes(target)), ' · ', MASTERY_LABEL[mastery(target.id)]),
+      h('p', { class: 'muted' }, tMod && tMod.optional ? [sideTripPill(), ' '] : null, tMod ? tMod.title : '', ' · ', fmtMinutes(conceptMinutes(target)), ' · ', MASTERY_LABEL[mastery(target.id)]),
       target.hook ? h('p', { class: 'continue-hook', html: target.hook }) : null,
       !lastC ? h('p', { class: 'small muted start-plan' },
         'Lessons take about 3–8 minutes each, so a 30–45 minute sitting covers 5–8 of them.',
@@ -62,7 +62,28 @@ export function homeView(main) {
   const pathIds = model.pathSeq;
   const all = stats(pathIds);
   const journey = h('ol', { class: 'journey' });
-  model.pathModules.forEach((m, k) => {
+  const sideCard = (m) => {
+    const st = stats(m.concepts);
+    const tm = timeOf(m.concepts);
+    const done = st.total && st.got === st.total;
+    const started = st.visited > 0;
+    return h('div', { class: `side-trip${done ? ' done' : started ? ' started' : ''}`, style: { '--mc': moduleColor(m.id) } },
+      h('div', { class: 'stop-head' },
+        h('div', { class: 'side-trip-title' }, sideTripPill(),
+          h('h3', null, h('a', { href: href('module', m.id) }, m.title))),
+        h('span', { class: 'stop-count muted small' }, `${st.visited}/${st.total} visited`, st.got ? ` · ${st.got} got it` : '',
+          ` · ${st.visited && tm.left > 0 ? `${tm.leftText} left` : st.visited ? 'all opened' : `+${tm.totalText.replace(/^~/, '')} optional`}`)),
+      m.blurb ? h('p', { class: 'stop-blurb', html: m.blurb }) : null,
+      progressBar(st),
+      h('details', { class: 'stop-concepts' },
+        h('summary', null, plural(m.concepts.length, 'concept')),
+        h('ol', { class: 'concept-list' }, m.concepts.map((id) => {
+          const c = model.concept(id);
+          return h('li', { class: `m-${mastery(id)}` }, h('span', { class: 'mdot', 'aria-hidden': 'true' }), h('a', { href: href('concept', id) }, c.title));
+        }))),
+      m.concepts.length ? h('a', { class: 'stop-go', href: href('concept', firstUnfinished(m.concepts) || m.concepts[0]) }, started ? 'Continue the side trip' : 'Take the side trip', icon(icons.chevronRight)) : null);
+  };
+  model.mainModules.forEach((m, k) => {
     const st = stats(m.concepts);
     const tm = timeOf(m.concepts);
     const done = st.total && st.got === st.total;
@@ -84,15 +105,20 @@ export function homeView(main) {
           }))),
         h('a', { class: 'stop-go', href: href('concept', firstUnfinished(m.concepts) || m.concepts[0] || '') }, started ? 'Continue' : 'Start', icon(icons.chevronRight))));
     if (!m.concepts.length) li.querySelector('.stop-go').remove();
+    const trips = model.sideTripsOf(m.id);
+    if (trips.length) li.append(h('div', { class: 'side-trips', role: 'group', 'aria-label': `Optional side trips after ${m.title}` }, trips.map(sideCard)));
     journey.append(li);
   });
+  const hostless = model.sideModules.filter((m) => !model.hostOf(m.id));
   page.append(h('section', { class: 'path', 'aria-labelledby': 'path-h' },
     h('div', { class: 'section-head' },
       h('h2', { id: 'path-h' }, 'The learning path'),
       h('p', { class: 'muted' }, 'Ordered by intuition, not by chapter: input spaces first, then graphs, logic and syntax, then practice.'),
       h('div', { class: 'overall' }, progressBar(all), h('span', { class: 'small muted' }, `${all.visited} of ${all.total} visited · ${all.got} got it · `,
-        (() => { const t = timeOf(pathIds); return !all.visited ? `${t.totalText} in all, at your own pace` : t.left > 0 ? `${t.leftText} left of ${t.totalText}` : `all opened (${t.totalText} in all)`; })()))),
-    journey));
+        (() => { const t = timeOf(pathIds); return !all.visited ? `${t.totalText} on the path, at your own pace` : t.left > 0 ? `${t.leftText} left of ${t.totalText} on the path` : `all opened (${t.totalText} on the path)`; })(),
+        plusOptional(model.sideSeq)))),
+    journey,
+    hostless.length ? h('div', { class: 'side-trips', role: 'group', 'aria-label': 'Optional side trips' }, hostless.map(sideCard)) : null));
 
   // toolkit shelf
   if (model.toolkitModules.length) {
