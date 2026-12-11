@@ -32,6 +32,11 @@ const NOT = {
   CUTPNFP: [['UTPC', 'CUTPNFP only looks at f’s implicants, never f̄’s, so it need not give a UTP for every implicant of f̄.']],
   IC: [['GACC', 'One test can satisfy several implicants at once, so a clause may never be shown to matter.']],
 };
+// Arrows that hold only thanks to best effort (book §3.2.3), with the case where it bites.
+const FINE = {
+  GICC: 'Fine print for → PC: on a ∨ b every “inactive with p false” requirement is infeasible, so {TT, TF, FT} meets GICC with p never false. Best effort replaces those requirements by PC’s “p = false”: add FF.',
+  RICC: 'Fine print for → PC: as for GICC, on a ∨ b (or a ∧ b) the inactive pairs exist for one value of p only; best effort adds a test for the other value.',
+};
 
 function closure(from) {
   const out = new Set(); const todo = [from];
@@ -83,6 +88,7 @@ function mountSub(el, cfg, ctx) {
     info.appendChild(h('div', { class: 'w-lg-small' }, h('b', null, 'Subsumes: '), subs.length ? subs.join(', ') : 'nothing below it'));
     const nots = (NOT[st.sel] || []).filter(([x]) => vis.includes(x));
     if (nots.length) info.appendChild(h('div', { class: 'w-lg-small' }, h('b', null, 'Does not subsume:'), h('ul', null, nots.map(([x, why]) => h('li', null, h('b', null, x + ': '), why)))));
+    if (FINE[st.sel]) info.appendChild(h('div', { class: 'w-lg-small w-lg-warn' }, FINE[st.sel]));
     info.appendChild(h('div', { class: 'w-lg-small w-lg-muted' }, 'Arrows assume infeasible requirements are handled best-effort (replace them by the counterpart in a weaker criterion).'));
   }
   render();

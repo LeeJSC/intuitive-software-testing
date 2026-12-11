@@ -5,6 +5,7 @@ import { h, clear, tryLine, errorBox, btn, safeMount, store } from './dom.js';
 import { parseArgs, parseExpected, formatOutcome, formatValue, sameOutcome } from './minijava.js';
 import { buildMutants, Analyzer, PROGRAM_OPERATORS, DEFAULT_OPS } from './mutate.js';
 import { PROGRAMS } from './programs.js';
+import { processOrder, isObviousEquivalent, searchSmallInputs, argsText, opGloss, SMALL_DOMAIN_TEXT } from './labcore.js';
 
 const keyOf = (m) => `${m.op}@${m.s}:${m.e}:${m.text}`;
 
@@ -38,6 +39,8 @@ function build(el, cfg, ctx) {
     filter: 'all',
     editing: false,
     selTest: 0,
+    note: '',
+    search: null, // { id, mode, result }
   };
   const custom = Array.isArray(cfg.custom) && cfg.custom.length ? cfg.custom : null;
   const showWeak = cfg.showWeak !== false;
@@ -64,6 +67,8 @@ function build(el, cfg, ctx) {
     data.rows = b.mutants.map((m) => ({ m, res: data.parsedTests.map((p) => (p.args ? data.an.analyse(m, p.args) : null)) }));
     if (cfg.select && state.sel === null) state.sel = cfg.select;
   }
+  // the book's process (Fig. 5.2): in test order, dead mutants are not run again
+  const proc = () => processOrder(data.rows.map((r) => r.res.map((x) => !!(x && (state.mode === 'weak' ? x.weak : x.strong)))), state.tests.length);
 
   const killedBy = (row) => row.res.map((r, i) => (r && (state.mode === 'weak' ? r.weak : r.strong) ? i : -1)).filter((i) => i >= 0);
 
@@ -72,6 +77,10 @@ function build(el, cfg, ctx) {
     el.appendChild(tryLine(cfg.tryText || (custom
       ? 'add a test (inputs separated by commas) that kills a live mutant, then click a mutant to see <i>why</i> it lives or dies.'
       : 'add tests until the mutation score reaches 100%. Click a mutant to see reachability, infection and propagation. Tick “equivalent” for mutants no test can kill.')));
+    if (Array.isArray(cfg.challenge) && cfg.challenge.length) {
+      el.appendChild(h('div', { class: 'w-syn-challenge' }, h('b', null, 'Challenge'),
+        h('ol', null, cfg.challenge.map((c) => h('li', { html: String(c) })))));
+    }
     el.appendChild(toolbar());
     if (state.editing) { el.appendChild(editor()); return; }
     if (data.errors.length) {
@@ -138,25 +147,30 @@ function build(el, cfg, ctx) {
     const params = data.program.params;
     box.appendChild(h('div', { class: 'w-syn-label' }, `Tests — inputs: ${params.map((p) => p.type + ' ' + p.name).join(', ') || '(none)'}`));
     const tbl = h('table', { class: 'w-syn-table' });
-    tbl.appendChild(h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'inputs'), h('th', null, 'expected'), h('th', null, 'original gives'), h('th', null, 'kills'), h('th', null, ''))));
+    tbl.appendChild(h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'inputs'), h('th', null, 'expected'), h('th', null, 'original gives'), h('th', { title: 'In test order, as in the book\'s process: mutants already killed by an earlier test are not run again' }, 'new kills'), h('th', { title: 'All mutants this test would kill on its own' }, 'kills (all)'), h('th', null, ''))));
     const tb = h('tbody');
+    const po = proc();
     state.tests.forEach((t, i) => {
       const p = data.parsedTests[i];
       const out = data.origOut[i];
-      const kills = data.rows.filter((r) => { const x = r.res[i]; return x && (state.mode === 'weak' ? x.weak : x.strong); }).length;
+      const kills = po.total[i];
+      const fresh = po.newKills[i];
+      const ineffective = !!(fresh === 0 && p && p.args && data.rows.length);
       let verdict = '';
       if (p && p.exp && out) verdict = sameOutcome(out, { ...p.exp, argsAfter: out.argsAfter }) ? ' ✓' : ' ✗ fails!';
       const args = h('input', { type: 'text', class: 'w-syn-in', value: t.args, 'aria-label': `inputs of test ${i + 1}`, on: { change: (e) => { t.args = e.target.value; save(); recompute(); render(); } } });
       const exp = h('input', { type: 'text', class: 'w-syn-in w-syn-in-s', value: t.expect, placeholder: 'optional', 'aria-label': `expected output of test ${i + 1}`, on: { change: (e) => { t.expect = e.target.value; save(); recompute(); render(); } } });
-      tb.appendChild(h('tr', { class: kills === 0 && p && p.args && data.rows.length ? 'is-ineffective' : '' },
-        h('td', null, 't' + (i + 1)),
-        h('td', null, args),
-        h('td', null, exp),
-        h('td', { class: 'w-syn-mono' }, p && p.err ? h('span', { class: 'w-syn-bad' }, p.err) : (out ? formatOutcome(out) : ''), p && p.expErr ? h('span', { class: 'w-syn-bad' }, ' (' + p.expErr + ')') : '', verdict ? h('span', { class: verdict.includes('✓') ? 'w-syn-ok' : 'w-syn-bad' }, verdict) : ''),
-        h('td', { title: kills === 0 ? 'kills no mutant: an “ineffective” test in the mutation process' : '' }, String(kills)),
+      tb.appendChild(h('tr', { class: ineffective ? 'is-ineffective' : '' },
+        h('td', { 'data-label': 'test' }, 't' + (i + 1)),
+        h('td', { 'data-label': 'inputs' }, args),
+        h('td', { 'data-label': 'expected' }, exp),
+        h('td', { class: 'w-syn-mono', 'data-label': 'original gives' }, p && p.err ? h('span', { class: 'w-syn-bad' }, p.err) : (out ? formatOutcome(out) : ''), p && p.expErr ? h('span', { class: 'w-syn-bad' }, ' (' + p.expErr + ')') : '', verdict ? h('span', { class: verdict.includes('✓') ? 'w-syn-ok' : 'w-syn-bad' }, verdict) : ''),
+        h('td', { 'data-label': 'new kills', title: ineffective ? (kills ? 'every mutant it kills was already dead: ineffective in the book\'s process' : 'kills no mutant: ineffective') : '' }, h('b', null, String(fresh)), ineffective ? h('span', { class: 'w-syn-warn' }, ' ineffective') : ''),
+        h('td', { 'data-label': 'kills (all)' }, String(kills)),
         h('td', null, btn('×', () => { state.tests.splice(i, 1); save(); recompute(); render(); }, 'w-syn-btn-x', `remove test ${i + 1}`))));
     });
     tbl.appendChild(tb);
+    tbl.className += ' w-syn-stack';
     box.appendChild(h('div', { class: 'w-syn-scroll' }, tbl));
     const nin = h('input', { type: 'text', class: 'w-syn-in', placeholder: params.map((p) => (p.type.endsWith('[]') ? '[1, 2]' : p.type === 'boolean' ? 'true' : '3')).join(', '), 'aria-label': 'inputs of a new test' });
     const addT = () => { if (!nin.value.trim() && params.length) return; state.tests.push({ args: nin.value, expect: '' }); save(); recompute(); render(); };
@@ -173,7 +187,8 @@ function build(el, cfg, ctx) {
       const on = state.ops.has(o.id);
       box.appendChild(h('button', { type: 'button', class: 'w-syn-chip' + (on ? ' is-on' : ''), 'aria-pressed': on ? 'true' : 'false', title: `${o.name}: ${o.short}`, on: { click: () => { if (on) state.ops.delete(o.id); else state.ops.add(o.id); state.sel = null; save(); recompute(); render(); } } }, `${o.id}${on ? ' ' + n : ''}`));
     }
-    if (data.stillborn.length) box.appendChild(h('span', { class: 'w-syn-note', title: data.stillborn.slice(0, 8).map((s) => `line ${s.line}: ${s.before} → ${s.after} (${s.reason})`).join('\n') }, ` · ${data.stillborn.length} stillborn (rejected by the compiler, not counted)`));
+    if (data.stillborn.length) box.appendChild(h('details', { class: 'w-syn-note w-syn-stillborn' }, h('summary', null, `${data.stillborn.length} stillborn (rejected by the compiler, not counted)`),
+      h('ul', null, data.stillborn.slice(0, 12).map((s) => h('li', null, `${s.op} line ${s.line}: `, h('code', null, s.before), ' → ', h('code', null, s.after), ` (${s.reason})`)))));
     return box;
   }
 
@@ -215,15 +230,22 @@ function build(el, cfg, ctx) {
       const weak = r.res.map((x, i) => (x && x.weak ? i : -1)).filter((i) => i >= 0);
       if (weak.length) return { cls: 'is-alive', text: `alive — infected by ${weak.map((i) => 't' + (i + 1)).join(', ')} but not propagated` };
     }
-    const reached = r.res.some((x) => x && x.reached);
-    return { cls: 'is-alive', text: reached ? 'alive' : 'alive — never reached' };
+    const reachedBy = r.res.map((x, i) => (x && x.reached ? 't' + (i + 1) : null)).filter(Boolean);
+    return { cls: 'is-alive', text: reachedBy.length ? `alive — reached by ${reachedBy.join(', ')} but never infected` : 'alive — never reached' };
   }
 
   function mutantList() {
     const box = h('div', { class: 'w-syn-mlist' });
     const seg = h('div', { class: 'w-syn-seg', role: 'group', 'aria-label': 'Filter mutants' });
     for (const f of ['all', 'alive', 'killed']) seg.appendChild(h('button', { type: 'button', class: state.filter === f ? 'is-on' : '', on: { click: () => { state.filter = f; render(); } } }, f));
-    box.appendChild(h('div', { class: 'w-syn-toolbar' }, h('span', { class: 'w-syn-label' }, 'Mutants'), seg));
+    const obvious = data.rows.filter((r) => isObviousEquivalent(r.m) && !killedBy(r).length && !state.eq.has(keyOf(r.m)));
+    box.appendChild(h('div', { class: 'w-syn-toolbar' }, h('span', { class: 'w-syn-label' }, 'Mutants'), seg,
+      obvious.length ? btn(`Auto-mark ${obvious.length} obvious equivalent(s) (+e, −0)`, () => {
+        obvious.forEach((r) => state.eq.add(keyOf(r.m)));
+        state.note = `Marked ${obvious.length} mutant(s) that only insert a unary + or negate a literal 0: on ints these never change a value. That is a syntactic argument for these patterns only — real tools usually do not even generate them. Every other “equivalent” tick still needs your RIP argument.`;
+        save(); render();
+      }, 'w-syn-btn-ghost', 'Mark mutants that insert a unary + or turn 0 into -0') : ''));
+    if (state.note) box.appendChild(h('p', { class: 'w-syn-note', role: 'status' }, state.note));
     const tbl = h('table', { class: 'w-syn-table w-syn-mtable' });
     tbl.appendChild(h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'op'), h('th', null, 'line'), h('th', null, 'change'), h('th', null, 'status'), h('th', null, 'equivalent?'))));
     const tb = h('tbody');
@@ -238,16 +260,19 @@ function build(el, cfg, ctx) {
         click: () => { state.sel = state.sel === r.m.id ? null : r.m.id; render(); },
         keydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state.sel = state.sel === r.m.id ? null : r.m.id; render(); } },
       } },
-      h('td', null, (r.m.label || 'M' + r.m.id)),
-      h('td', { class: 'w-syn-mono' }, r.m.op),
-      h('td', null, String(r.m.line)),
-      h('td', { class: 'w-syn-mono w-syn-change' }, h('del', null, r.m.before), ' → ', h('ins', null, r.m.after)),
-      h('td', null, stt.text),
-      h('td', null, cb));
+      h('td', { 'data-label': '#' }, (r.m.label || 'M' + r.m.id)),
+      h('td', { class: 'w-syn-mono', 'data-label': 'op', title: opGloss(r.m.op) || undefined }, h('abbr', { title: opGloss(r.m.op) || undefined }, r.m.op)),
+      h('td', { 'data-label': 'line' }, String(r.m.line)),
+      h('td', { class: 'w-syn-mono w-syn-change', 'data-label': 'change' }, h('del', null, r.m.before), ' → ', h('ins', null, r.m.after)),
+      h('td', { 'data-label': 'status' }, stt.text),
+      h('td', { 'data-label': 'equivalent?' }, cb));
       tb.appendChild(tr);
     }
     tbl.appendChild(tb);
+    tbl.className += ' w-syn-stack';
     box.appendChild(h('div', { class: 'w-syn-scroll' + (compact ? ' w-syn-short' : ' w-syn-tall') }, tbl));
+    const used = [...new Set(data.rows.map((r) => r.m.op))].filter((id) => opGloss(id));
+    if (used.length) box.appendChild(h('p', { class: 'w-syn-note w-syn-legend' }, h('b', null, 'Operators: '), used.map((id, k) => [k ? ' · ' : '', h('abbr', { title: opGloss(id) }, id), ' = ' + opGloss(id).split(':')[0]])));
     return box;
   }
 
@@ -272,8 +297,29 @@ function build(el, cfg, ctx) {
     });
     tbl.appendChild(tb);
     box.appendChild(h('div', { class: 'w-syn-scroll' }, tbl));
+    box.appendChild(searchPanel(r));
     const x = r.res[state.selTest] || r.res.find(Boolean);
     if (x) box.appendChild(ripExplain(x, state.selTest < r.res.length && r.res[state.selTest] ? state.selTest : r.res.indexOf(x)));
+    return box;
+  }
+
+  function searchPanel(r) {
+    const box = h('div', { class: 'w-syn-toolbar' });
+    const params = data.program.params;
+    box.appendChild(btn('Search small inputs for a killing test', () => {
+      state.search = { id: r.m.id, mode: state.mode, result: searchSmallInputs(data.an, r.m, params, state.mode) };
+      render();
+    }, 'w-syn-btn-ghost', 'Try every input of a small domain on this mutant'));
+    const s = state.search;
+    if (s && s.id === r.m.id && s.mode === state.mode) {
+      if (s.result.found) {
+        const txt = argsText(s.result.found);
+        box.appendChild(h('span', { role: 'status' }, `Input (${txt}) ${s.mode === 'weak' ? 'weakly' : 'strongly'} kills it — so it is not equivalent. `,
+          btn('Add as a test', () => { state.tests.push({ args: txt, expect: '' }); state.search = null; save(); recompute(); render(); })));
+      } else {
+        box.appendChild(h('span', { role: 'status', class: 'w-syn-note' }, `No input in the small domain (${SMALL_DOMAIN_TEXT}; ${s.result.tried} tried${s.result.exhaustive ? '' : ', sampled'}) ${s.mode === 'weak' ? 'weakly' : 'strongly'} kills it. That is evidence, not proof: equivalence is undecidable in general. Argue it with RIP — is the infection or propagation condition unsatisfiable?`));
+      }
+    }
     return box;
   }
 

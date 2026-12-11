@@ -60,6 +60,8 @@ export function pairCount(sizes) {
   for (let i = 0; i < sizes.length; i++) for (let j = i + 1; j < sizes.length; j++) s += sizes[i] * sizes[j];
   return s;
 }
+// base-choice style count: one base test plus one variation per non-base value, 1 + Σ(n_i − 1)
+export function baseChoiceCount(sizes) { return 1 + sizes.reduce((a, b) => a + (b - 1), 0); }
 export function cartesian(lists, limit = 1000) {
   let out = [[]];
   for (const l of lists) {

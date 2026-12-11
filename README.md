@@ -42,7 +42,7 @@ Development flags:
 - **Toolkit** (`#/toolkit`): refreshers for the background the book assumes (sets, logic, graphs, grammars, Java, JUnit…).
 - **Knowledge map** (`#/map`): the prerequisite graph of every concept, coloured by how well you know it; drag to pan, scroll to zoom, filter by module, click to refresh.
 - **A–Z index** (`#/index`) and **Progress** (`#/progress`: review list of "shaky" concepts, export/import/reset).
-- Keyboard: `/` or `Ctrl/⌘+K` search · `Enter` peek · `Shift+Enter` open lesson · `[` `]` previous/next lesson · `Esc` close · `t` theme · `?` all shortcuts. Select text in a lesson and press **Explain**.
+- Keyboard: `/` or `Ctrl/⌘+K` search · `Enter` peek · `Shift+Enter` open lesson · `[` `]` previous/next lesson · `Esc` close · `t` theme · `?` all shortcuts. Select a word, phrase or sentence in a lesson and press **Look up**: the best-matching concept opens in the peek drawer (other matches listed; the search palette only when nothing matches).
 - Settings (top-right): theme, auto-linking of terms, text size, reduced motion.
 
 Progress and settings live only in your browser's `localStorage` (keys starting with `ist:`).
@@ -59,7 +59,7 @@ js/app.js             boot: loads content + widgets once, routing, global handle
 js/views/*.js         pages: home, lesson, module, toolkit, map, index, progress, not-found
 js/blocks.js          renderer for every block type (code, steps, predict, quiz, exercise, widget…)
 js/peek.js            the refresher drawer (back-stack, focus trap)
-js/palette.js         search / command palette and "Explain" on selection
+js/palette.js         search / command palette and "Look up" on selection
 js/links.js           concept links, chips, hover cards
 js/router.js, model.js, search.js, autolink.js, graph-layout.js, highlight.js, store.js
                       DOM-free logic (importable from Node, unit-tested)

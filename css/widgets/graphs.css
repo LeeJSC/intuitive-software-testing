@@ -42,8 +42,8 @@
 .w-graphs-shape { fill: var(--node-fill); stroke: var(--node-stroke); stroke-width: 1.6; transition: fill 0.15s, stroke 0.15s; }
 .w-graphs-final { fill: none; stroke: var(--node-stroke); stroke-width: 1.4; }
 .w-graphs-nlabel { fill: var(--text); font-family: var(--font-sans); font-size: 13px; font-weight: 600; pointer-events: none; }
-.w-graphs-du { fill: var(--muted); font-family: var(--font-mono); font-size: 9.5px; pointer-events: none; }
-.w-graphs-elabel { fill: var(--muted); font-family: var(--font-mono); font-size: 10.5px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.w-graphs-du { fill: var(--muted); font-family: var(--font-mono); font-size: 11px; pointer-events: none; }
+.w-graphs-elabel { fill: var(--muted); font-family: var(--font-mono); font-size: 11.5px; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
 .w-graphs-elabel-t { fill: var(--text); }
 .w-graphs-elabel.is-on .w-graphs-elabel-t, .w-graphs-elabel.is-hl .w-graphs-elabel-t { fill: var(--accent); font-weight: 700; }
 .w-graphs-n.is-click { cursor: pointer; }
@@ -179,3 +179,17 @@
 .w-graphs-meterbars { display: flex; align-items: flex-end; gap: 3px; height: 54px; margin: 0.3rem 0; }
 .w-graphs-meterbars span { flex: 0 0 22px; background: var(--ok-soft); border: 1px solid var(--ok); border-radius: 3px 3px 0 0; font-size: 0.7rem; text-align: center; color: var(--text); }
 .w-graphs-meterbars span.is-neg { background: var(--bad-soft); border-color: var(--bad); }
+
+/* numbered challenge strip (gr-dataflow) */
+.w-graphs-challenge { margin: 0 0 0.6rem; padding: 0.4rem 0.65rem; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--radius-sm); font-size: 0.9rem; }
+.w-graphs-challenge ol { margin: 0.25rem 0 0; padding-left: 1.3rem; }
+.w-graphs-challenge li { margin: 0.1rem 0; }
+
+/* phones: keep graph labels legible (>= ~10 px) — the drawing keeps at least 92% of its natural size
+   and scrolls sideways inside the widget instead of shrinking; tables scroll inside the widget too */
+@media (max-width: 600px) {
+  .w-graphs-canvas { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .w-graphs-svg { height: auto !important; width: max(100%, calc(var(--gw, 300px) * 0.92)); max-width: none; }
+  .w-graphs-scroll { overflow-x: auto; }
+  .w-graphs-codecol { max-width: 100%; overflow-x: auto; }
+}

@@ -164,3 +164,6 @@
   .w-fnd-rung { margin-left: 0; }
   .w-fnd-expr { min-width: 0; }
 }
+.w-fnd .w-fnd-mono { font-family: var(--font-serif); white-space: nowrap; }
+.w-fnd-truth .w-fnd-skip { background: var(--warn-soft); font-style: italic; }
+.w-fnd-info { max-width: 100%; overflow-x: auto; }

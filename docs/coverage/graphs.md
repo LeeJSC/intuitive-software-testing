@@ -28,22 +28,22 @@ Modules on the main path:
 | §2.4 Design elements: intro | 65 | `call-graphs` |
 | §2.4.1 Call graphs, method and call coverage (Fig. 2.22) | 65 | `call-graphs` |
 | §2.4.1 Inheritance hierarchies, OO call coverage, all object call (Figs. 2.23–2.24) | 66–67 | `inheritance-coverage` |
-| §2.4.2 Caller, callee, interface, coupling kinds, last-defs, first-uses, coupling du-paths (Figs. 2.25–2.27) | 67–69 | `coupling-du-pairs` |
+| §2.4.2 Caller, callee, interface, coupling kinds, last-defs, first-uses, coupling du-paths (Figs. 2.25–2.27) | 67–69 | `coupling-du-pairs` (our own Fig. 2.27 analogue: two last-defs, two first-uses, binding at the transfer is not a use) |
 | §2.4.2 All-Coupling-Def/Use/du-Paths; Quadratic example (Fig. 2.28); no transitive pairs; arrays | 70–72 | `design-graph-coverage` |
-| §2.4.2 Advanced: full vs coupling inter-procedural, OO direct/indirect du-pairs, web and distributed (Figs. 2.29–2.31) | 72–73 | `interprocedural-du-pairs` (links to practice `oo-coupling-dataflow`) |
+| §2.4.2 Advanced: full vs coupling inter-procedural, OO direct/indirect du-pairs (same instance context), web and distributed (Figs. 2.29–2.31) | 72–73 | `interprocedural-du-pairs` (our own inline drawing of the direct and indirect shapes; links to practice `oo-coupling-dataflow`) |
 | §2.5 Specifications: intro | 75 | `sequencing-constraints` |
 | §2.5.1 Sequencing constraints, File ADT (Fig. 2.32), static checks, dynamic test requirements | 75–77 | `sequencing-constraints` (widget `gr-sequencing`) |
-| §2.5.2 FSMs: pre/post-state, trigger, guard; state, transition and transition-pair coverage; data flow trouble on FSMs (elevator door, Fig. 2.33) | 77–79 | `fsm-testing` (widget `gr-fsm`) |
-| §2.5.2 Deriving FSMs: four strategies, Stutter (Figs. 2.34–2.39) | 79–85 | `deriving-fsms` |
+| §2.5.2 FSMs: pre/post-state, trigger, guard; state, transition and transition-pair coverage; data flow trouble on FSMs (elevator door, Fig. 2.33) | 77–79 | `fsm-testing` (widget `gr-fsm`, with a guarded transition that is blocked while moving) |
+| §2.5.2 Deriving FSMs: four strategies, Stutter (Figs. 2.34–2.39) | 79–85 | `deriving-fsms` (plus an own spec-based `gr-fsm` word checker) |
 | §2.6 Use cases, ATM actor and use cases, activity graphs (Figs. 2.41–2.42) | 87–90 | `use-case-graphs` |
 | §2.6.1 Use case scenarios (SPC) | 90–91 | `use-case-graphs`, `specified-path-coverage` |
-| §2.7 Path products, sums, loops, λ, ∅, algebraic laws (Figs. 2.43–2.45) | 91–94 | `path-expressions` |
+| §2.7 Path products, sums, loops (A*, A+, A^n, bounded loops), λ, ∅, algebraic laws (Figs. 2.43–2.45) | 91–94 | `path-expressions` (notation and exponent-law tables; Figs. 2.44–2.45 as a ∅-versus-λ comparison with our own examples) |
 | §2.7.1 Reducing graphs to path expressions (Figs. 2.46–2.54) | 94–96 | `path-expression-reduction` (widget `gr-path-expression`) |
 | §2.7.2–2.7.3 Applications; deriving test inputs | 96 | `path-expression-tests` |
-| §2.7.4 Counting paths, maximum path length (Fig. 2.55) | 97–98 | `counting-paths` |
-| §2.7.5 Minimum number of paths to reach all edges | 98 | `counting-paths` |
-| §2.7.6 Complementary operations analysis (Fig. 2.56) | 98–100 | `complementary-operations` (widget `gr-complementary`) |
-| §2.8 Bibliographic notes | 100–103 | asides only (see notes) |
+| §2.7.4 Counting paths, maximum path length, edge weights (Fig. 2.55) | 97–98 | `counting-paths` |
+| §2.7.5 Minimum number of paths to reach all edges (optimistic 1 versus conservative W(A) for loops; Fig. 2.55's assumption stated) | 98 | `counting-paths` |
+| §2.7.6 Complementary operations analysis (Fig. 2.56) | 98–100 | `complementary-operations` (widget `gr-complementary`: our stack client, plus Fig. 2.56 rebuilt with two helper nodes in place of parallel edges) |
+| §2.8 Bibliographic notes | 100–103 | one aside, “Where the criteria come from”, in `graph-subsumption` |
 
 ## Book criteria → concept id
 
@@ -69,16 +69,16 @@ Modules on the main path:
 | Type | Teaches | Used in |
 |---|---|---|
 | `gr-graph` (shared, SPEC §7) | view / path / coverage modes. Path checks (path, simple, prime, test path, round trip) with challenges and tour targets; coverage for NC, EC, EPC, PPC, SRTC, CRTC, CPC, SPC, ADC, AUC, ADUPC with direct/sidetrip/detour touring, a variable filter, and the book's test-construction method ("Suggest") | most lessons |
-| `gr-prime-paths` | the book's prime path algorithm step by step (`!`/`*` marks), then building test paths | `prime-paths`, `prime-path-coverage` |
+| `gr-prime-paths` | the book's prime path algorithm step by step (`!`/`*` marks), then building test paths; optional `predict` mode where the learner marks each new length before checking | `prime-paths`, `prime-path-coverage` |
 | `gr-code-to-cfg` | code ↔ CFG mapping for if, if-else, while, for, do-while, break, switch, fall-through, try/catch; animated runs | `cfg-construction`, `cfg-loops`, `cfg-switch-exceptions` |
-| `gr-dataflow` | defs and uses on real code (TestPat, plus our own avgPositive), du-path tables, ADC/AUC/ADUPC counters, custom input runs | data flow and source code lessons |
+| `gr-dataflow` | defs and uses on real code (TestPat, plus our own avgPositive), du-path tables, ADC/AUC/ADUPC counters, custom input runs; optional numbered `challenge` strip with a checked goal | data flow and source code lessons |
 | `gr-subsumption` | the Fig. 2.15 diagram, with proof chains for "yes" and counterexamples found live for "no" | `graph-subsumption` |
-| `gr-fsm` | firing events, state/transition/transition-pair coverage | `fsm-testing` |
+| `gr-fsm` | firing events, state/transition/transition-pair coverage; transitions marked `blocked` (guard can never hold) are shown greyed and left out of the counts | `fsm-testing`, `deriving-fsms` |
 | `gr-path-expression` | the reduction algorithm step by step; counting paths, longest path and minimum paths under loop bounds | algebra lessons |
 | `gr-sequencing` | static search for paths that break sequencing constraints | `sequencing-constraints` |
 | `gr-complementary` | creator/destructor balance along paths; underflow and leftover anomalies | `complementary-operations` |
 
-The algorithms live in DOM-free modules (`core.js`, `pathexpr.js`, `subsume.js`, `layout.js`, `programs.js`) and are checked against the book's worked examples in `js/widgets/graphs/_tests.mjs`: Fig. 2.10 counts and prime paths, Fig. 2.14 TR counts, TestPat's du-path counts per variable and Table 2.4 test paths, Fig. 2.46 and 2.55 path expressions and counts, Fig. 2.56 C/D products, and every arrow and non-arrow of Fig. 2.15.
+The algorithms live in DOM-free modules (`core.js`, `pathexpr.js`, `subsume.js`, `layout.js`, `programs.js`) and are checked against the book's worked examples in `js/widgets/graphs/_tests.mjs`: Fig. 2.10 counts and prime paths, Fig. 2.14 TR counts, TestPat's du-path counts per variable and Table 2.4 test paths, Fig. 2.46 and 2.55 path expressions and counts, Fig. 2.56 C/D products and the rebuilt Fig. 2.56 graph (underflow round the loop, CCCC left over without it), the door FSM's blocked transition, the coupling-only graph's four requirements, and every arrow and non-arrow of Fig. 2.15.
 
 ## Notes on treatment
 
@@ -87,7 +87,10 @@ The algorithms live in DOM-free modules (`core.js`, `pathexpr.js`, `subsume.js`,
 - **Defs on edges** (FSMs) are mentioned, not developed, as in the book.
 - **Nondeterminism** in test-path mappings and FSMs gets a short treatment (in `test-path` and an aside in `fsm-testing`).
 - **OO inter-procedural flow** (§2.4.2 advanced topic) is summarised in `interprocedural-du-pairs` and linked to practice's `oo-coupling-dataflow`, where the later chapter develops it.
-- **The Quadratic and Stutter programs** are summarised, not reproduced: their coupling pair count (13) and state count (12, one unreachable) are given in prose. The worked graphs are our own (caller/callee coupling graph, a three-variable state-variable miniature). The TestPat matcher is rebuilt in our own code with the book's node numbering, so the counts can be checked.
-- **Other examples are our own**: avgPositive, the call graph, the inheritance hierarchy, the file-writer sequencing graph, the elevator door FSM (simplified), the ATM activity graph, and the stack client for complementary operations. Book figures rebuilt as graphs (2.6–2.10, 2.14, 2.15, 2.43, 2.46, 2.55) are drawn by the widgets. No figures are copied.
+- **The Quadratic and Stutter programs** are summarised, not reproduced: their coupling pair count (13) and state count (12 combinations of the state variables, of which only 6 are reachable, as in the book's Fig. 2.38) are given in prose. The worked graphs are our own (caller/callee coupling graph, a three-variable state-variable miniature). The TestPat matcher is rebuilt in our own code with the book's node numbering, so the counts can be checked.
+- **Other examples are our own**: avgPositive, the call graph, the inheritance hierarchy, the file-writer sequencing graph, the elevator door FSM (simplified), the ATM activity graph, and the stack client for complementary operations. Book figures rebuilt as graphs (2.6–2.10, 2.14, 2.15, 2.43, 2.46, 2.55, 2.56) are drawn by the widgets. Figs. 2.27 and 2.30 are replaced by our own analogues. No figures are copied.
 - **Book exercises** are not reproduced. All exercises and quizzes are original.
-- **Bibliographic notes** (§2.8) are treated lightly, as asides: history of the criteria and touring variants in the literature.
+- **Bibliographic notes** (§2.8) are treated lightly, as one aside in `graph-subsumption`: FSM edge and pair coverage in the 1970s (Huang; Pimont and Rault), McCabe's CFGs, Osterweil and Fosdick, Rapps and Weyuker's All-Defs/All-Uses, Frankl and Weyuker, and touring by Ammann, Offutt and Huang.
+- **“In practice today” asides** (SPEC v1.1) appear in `edge-coverage`, `cfg-construction`, `all-uses-coverage`, `call-graphs`, `fsm-testing` and `complementary-operations`. They name tool categories (branch coverage tools, compiler data flow warnings, model-based testing tools, resource-leak checkers) and give no links.
+- **“Catch it” predicts** in `prime-path-coverage`, `all-uses-coverage` and `all-du-paths-coverage` each show a small program whose bug a weaker criterion can miss but the stronger one must find. Each claim is checked by a script.
+- **Edge weights** (§2.7.4) use our own call-edge example. For minimum paths, the lessons give both loop values the book allows (1 optimistic, W(A) conservative). Fig. 2.55's “2” is presented as the result of the book's assumption that after d the same edge is taken again.

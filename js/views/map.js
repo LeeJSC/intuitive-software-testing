@@ -4,7 +4,8 @@ import { h, s, icon } from '../dom.js';
 import { icons } from '../icons.js';
 import { app } from '../state.js';
 import { href } from '../router.js';
-import { conceptGraph, wireHover } from '../graphview.js';
+import { conceptGraph, moduleGraph, wireHover } from '../graphview.js';
+import { stats } from './common.js';
 import { moduleColor } from '../links.js';
 import { MASTERY_LABEL } from '../store.js';
 import { clamp } from '../util.js';
@@ -14,25 +15,36 @@ export function mapView(main, route, scope) {
   document.title = 'Knowledge map · Intuitive Software Testing';
   const filter = route.params.m && model.module(route.params.m) ? route.params.m : '';
   const focusId = route.params.c && model.concept(route.params.c) ? route.params.c : null;
+  // Views (F-ux-06): module overview by default; one module (+ outside prereqs) with ?m=;
+  // the focused concept's module plus its neighbours with ?c=; every concept only with ?all=1.
+  const showAll = route.params.all === '1';
+  const mode = filter ? 'module' : showAll ? 'all' : focusId ? 'focus' : 'overview';
 
   const select = h('select', { class: 'select', 'aria-label': 'Filter by module' },
-    h('option', { value: '' }, 'All modules'),
+    h('option', { value: '' }, mode === 'focus' ? 'This lesson’s neighbourhood' : mode === 'all' ? 'Every concept' : 'Module overview'),
     model.modules.map((m) => h('option', { value: m.id, selected: m.id === filter }, `${m.part === 'toolkit' ? 'Toolkit · ' : ''}${m.title}`)));
-  select.addEventListener('change', () => app.navigate(href('map', null, { m: select.value, c: focusId || '' }), { replace: true }));
+  select.addEventListener('change', () => app.navigate(href('map', null, { m: select.value, c: focusId || '', all: !select.value && showAll ? '1' : '' }), { replace: true }));
 
   const canvas = h('div', { class: 'map-canvas', tabindex: '0', 'aria-label': 'Knowledge map. Drag to pan, scroll or +/- to zoom.' });
   const zoomBtn = (ic, label, fn) => h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, title: label, onclick: fn }, icon(ic));
   const legend = h('div', { class: 'map-legend' },
     ['unseen', 'seen', 'new', 'shaky', 'got'].map((m) => h('span', { class: `lg-item m-${m}` }, h('span', { class: 'lg-sw' }), MASTERY_LABEL[m])));
+  const views = h('div', { class: 'map-views', role: 'group', 'aria-label': 'Map view' },
+    viewLink('Modules', href('map'), mode === 'overview'),
+    focusId ? viewLink('Around this lesson', href('map', null, { c: focusId }), mode === 'focus') : null,
+    viewLink('Every concept', href('map', null, { all: '1', c: focusId || '' }), mode === 'all'));
 
   const page = h('section', { class: 'map-page' },
     h('header', { class: 'map-head' },
       h('div', null, h('h1', { tabindex: '-1' }, 'Knowledge map'),
-        h('p', { class: 'muted small' }, 'Arrows point from a prerequisite to what builds on it. Colour = how well you know it. Click a node to refresh it.')),
+        h('p', { class: 'muted small' }, mode === 'overview'
+          ? 'Each box is a module; arrows point from a module to the ones that build on it. Click a module to see its concepts.'
+          : 'Arrows point from a prerequisite to what builds on it. Colour = how well you know it. Click a node to refresh it.')),
       h('div', { class: 'map-tools' }, select,
         zoomBtn(icons.minus, 'Zoom out', () => zoomBy(1 / 1.25)),
         zoomBtn(icons.plus, 'Zoom in', () => zoomBy(1.25)),
         zoomBtn(icons.fit, 'Fit to screen', () => fit()))),
+    views,
     legend,
     canvas);
   main.append(page);
@@ -44,11 +56,24 @@ export function mapView(main, route, scope) {
     ids = [...m.concepts];
     const inside = new Set(ids);
     for (const id of m.concepts) for (const p of model.concept(id).prereqs) if (model.concept(p) && !inside.has(p)) { inside.add(p); ids.unshift(p); faded.add(p); }
+  } else if (mode === 'focus') {
+    const m = model.moduleOf(focusId);
+    ids = [...(m ? m.concepts : [focusId])];
+    const inside = new Set(ids);
+    const addFaded = (id) => { if (model.concept(id) && !inside.has(id)) { inside.add(id); ids.push(id); faded.add(id); } };
+    for (const p of model.concept(focusId).prereqs) addFaded(p);
+    for (const d of model.dependents.get(focusId) || []) addFaded(d);
   } else ids = model.concepts.map((c) => c.id);
 
   if (!ids.length) { canvas.append(h('p', { class: 'muted map-empty' }, 'No concepts loaded yet.')); return; }
 
-  const g = conceptGraph({ ids, focusId, faded });
+  const g = mode === 'overview'
+    ? moduleGraph({
+      modules: model.modules.filter((m) => m.concepts.length),
+      label: (m) => (m.part === 'toolkit' && !/^toolkit/i.test(m.title) ? `Toolkit: ${m.title}` : m.title),
+      cls: (m) => { const st = stats(m.concepts); return `m-${st.total && st.got === st.total ? 'got' : st.shaky ? 'shaky' : st.visited ? 'seen' : 'unseen'}`; },
+    })
+    : conceptGraph({ ids, focusId, faded });
   const svg = s('svg', { class: 'map-svg', width: '100%', height: '100%' });
   const view = s('g', { class: 'viewport' });
   // move graph content into the viewport group
@@ -59,12 +84,12 @@ export function mapView(main, route, scope) {
   canvas.append(svg);
   wireHover(svg, g.edgeEls, g.nodeEls);
 
-  // module key (only modules present)
-  const present = [...new Set(ids.map((id) => model.concept(id).module))];
+  // module key (only modules present), collapsed so it never pushes the map off a phone screen
+  const present = mode === 'overview' ? [] : [...new Set(ids.map((id) => model.concept(id).module))];
   if (present.length > 1) {
-    legend.append(h('span', { class: 'lg-sep' }), ...present.map((mid) => h('a', { class: 'lg-mod', href: href('map', null, { m: mid }), style: { '--mc': moduleColor(mid) } }, h('span', { class: 'swatch' }), model.module(mid).title)));
-  } else if (filter) {
-    legend.append(h('span', { class: 'lg-sep' }), h('a', { class: 'lg-mod', href: '#/map' }, 'Show all modules'));
+    legend.append(h('details', { class: 'map-key' },
+      h('summary', null, `Module colours (${present.length})`),
+      h('div', { class: 'map-key-list' }, present.map((mid) => h('a', { class: 'lg-mod', href: href('map', null, { m: mid }), style: { '--mc': moduleColor(mid) } }, h('span', { class: 'swatch' }), model.module(mid).title)))));
   }
 
   // ---- pan / zoom
@@ -87,7 +112,14 @@ export function mapView(main, route, scope) {
     const { w, h: hh } = size();
     k = 1; tx = w / 2 - p.x; ty = hh / 2 - p.y; apply();
   }
-  requestAnimationFrame(() => { if (focusId) centerOn(focusId); else fit(); });
+  // Start readable: when fitting everything would shrink labels below ~60%, start at the
+  // left edge (the earliest modules) at 75% instead; Fit (0) still shows the whole graph.
+  function initialView() {
+    if (focusId && mode !== 'overview') { centerOn(focusId); return; }
+    fit();
+    if (k < 0.6) { const { h: hh } = size(); k = 0.75; tx = 8; ty = Math.min(8, (hh - g.height * k) / 2); apply(); }
+  }
+  requestAnimationFrame(initialView);
 
   scope.on(canvas, 'wheel', (e) => {
     e.preventDefault();
@@ -149,4 +181,8 @@ export function mapView(main, route, scope) {
   let rt = 0;
   scope.on(window, 'resize', () => { clearTimeout(rt); rt = setTimeout(fit, 150); });
   scope.add(() => clearTimeout(rt));
+}
+
+function viewLink(label, to, on) {
+  return h('a', { class: `map-view${on ? ' on' : ''}`, href: to, 'aria-current': on ? 'page' : null }, label);
 }

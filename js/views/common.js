@@ -2,6 +2,7 @@
 import { h } from '../dom.js';
 import { app } from '../state.js';
 import { mastery } from '../store.js';
+import { sumMinutes, fmtMinutes } from '../timing.js';
 
 /** Counts for a list of concept ids. */
 export function stats(ids) {
@@ -34,3 +35,11 @@ export function firstUnfinished(ids) {
 }
 
 export function allConceptIds() { return app.model.concepts.map((c) => c.id); }
+
+/** Estimated minutes for concept ids: total and not yet visited. */
+export function timeOf(ids) {
+  const look = (id) => app.model.concept(id);
+  const total = sumMinutes(ids, look);
+  const left = sumMinutes(ids.filter((id) => mastery(id) === 'unseen'), look);
+  return { total, left, totalText: fmtMinutes(total), leftText: fmtMinutes(left) };
+}

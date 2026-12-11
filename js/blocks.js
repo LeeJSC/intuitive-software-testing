@@ -127,7 +127,8 @@ function table(b) {
     tb.append(tr);
   }
   t.append(tb);
-  return h('div', { class: 'table-wrap', 'data-al': '', tabindex: '0' }, t);
+  const label = b.caption ? String(b.caption).replace(/<[^>]*>/g, '').trim() : head.length ? `Table: ${head.map((c) => String(c).replace(/<[^>]*>/g, '')).join(', ')}` : 'Table';
+  return h('div', { class: 'table-wrap', 'data-al': '', tabindex: '0', role: 'region', 'aria-label': label.slice(0, 120) }, t);
 }
 
 function steps(b, rc) {
@@ -174,7 +175,7 @@ function steps(b, rc) {
 }
 
 function predict(b) {
-  const note = h('textarea', { class: 'predict-note', rows: '2', placeholder: 'Jot down your guess (optional)…', 'aria-label': 'Your prediction' });
+  const note = h('textarea', { class: 'predict-note', rows: '2', placeholder: 'Jot down your guess…', 'aria-label': 'Your prediction' });
   const guessEl = h('blockquote', { class: 'predict-guess', hidden: true });
   const reveal = h('div', { class: 'predict-reveal', hidden: true, tabindex: '-1' },
     h('div', { class: 'eyebrow' }, 'What actually happens'),
@@ -184,6 +185,14 @@ function predict(b) {
     class: 'btn btn-primary', type: 'button',
     onclick: () => {
       const guess = note.value.trim();
+      if (!guess && !nudged) {
+        // Ask once for a commitment; a second press reveals anyway.
+        nudged = true;
+        nudge.textContent = 'Even a one-word guess helps you remember. Type one, or press again to reveal anyway.';
+        btn.textContent = 'Reveal anyway';
+        note.focus();
+        return;
+      }
       if (guess) { guessEl.hidden = false; guessEl.textContent = ''; guessEl.append(h('span', { class: 'muted' }, 'You said: '), guess); }
       reveal.hidden = false;
       row.hidden = true;
@@ -191,11 +200,32 @@ function predict(b) {
       reveal.focus({ preventScroll: true });
     },
   }, "I've made my prediction");
-  const row = h('div', { class: 'predict-actions' }, btn, h('span', { class: 'muted small' }, 'Commit to an answer first — even a rough one.'));
+  let nudged = false;
+  const nudge = h('span', { class: 'muted small', 'aria-live': 'polite' }, 'Commit to an answer first — even a rough one.');
+  const row = h('div', { class: 'predict-actions' }, btn, nudge);
   return h('section', { class: 'b-predict' },
     h('div', { class: 'block-head' }, icon(icons.think), h('span', { class: 'eyebrow' }, 'Think first')),
     h('div', { class: 'predict-q', 'data-al': '', html: str(b.q) }),
     note, row, reveal);
+}
+
+/**
+ * Which whyNot entries to show after grading (SPEC v1.1 §1). Pure; exported for tests.
+ * Single-select: the selected wrong choice. Multi-select: selected-but-wrong and missed choices.
+ * Returns [{ k, html, kind: 'wrong'|'missed' }] in choice order, skipping empty entries.
+ */
+export function whyNotEntries(whyNot, answers, selected, isMulti) {
+  if (!Array.isArray(whyNot)) return [];
+  const ans = answers instanceof Set ? answers : new Set(answers);
+  const sel = selected instanceof Set ? selected : new Set(selected);
+  const out = [];
+  whyNot.forEach((html, k) => {
+    const text = html == null ? '' : String(html).trim();
+    if (!text) return;
+    if (sel.has(k) && !ans.has(k)) out.push({ k, html: text, kind: 'wrong' });
+    else if (isMulti && ans.has(k) && !sel.has(k)) out.push({ k, html: text, kind: 'missed' });
+  });
+  return out;
 }
 
 function quiz(b, rc, key) {
@@ -207,16 +237,20 @@ function quiz(b, rc, key) {
   const selected = new Set();
   let done = false;
   const verdict = h('div', { class: 'verdict' });
+  const whyNotBox = h('div', { class: 'why-not', 'data-al': '' });
   const why = h('div', { class: 'why', 'data-al': '', html: str(b.why) });
-  const feedback = h('div', { class: 'quiz-feedback', 'aria-live': 'polite', hidden: true }, verdict, why);
+  const feedback = h('div', { class: 'quiz-feedback', 'aria-live': 'polite', hidden: true }, verdict, whyNotBox, why);
   const prior = getProgress().quiz[qkey];
   const name = nextId('quiz');
+  const letter = (k) => String.fromCharCode(65 + k);
   const buttons = choices.map((c, k) => h('button', {
     class: 'choice', type: 'button', role: isMulti ? 'checkbox' : 'radio', 'aria-checked': 'false',
     onclick: () => choose(k),
-  }, h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, String.fromCharCode(65 + k)), h('span', { class: 'choice-text', html: str(c) }),
+    onkeydown: (e) => onKey(e, k),
+  }, h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, letter(k)), h('span', { class: 'choice-text', html: str(c) }),
   h('span', { class: 'choice-verdict', 'aria-hidden': 'true' })));
   const check = h('button', { class: 'btn btn-primary btn-sm', type: 'button', disabled: true, onclick: () => grade() }, 'Check');
+  const hint = h('span', { class: 'muted small quiz-hint' }, isMulti ? 'Pick every choice that applies, then Check.' : 'Pick one, then Check (or press Enter again).');
   const retry = h('button', { class: 'btn btn-ghost btn-sm', type: 'button', hidden: true, onclick: () => reset() }, icon(icons.reset), 'Try again');
   const list = h('div', { class: 'choices', role: isMulti ? 'group' : 'radiogroup', 'aria-labelledby': `${name}-q` }, buttons);
 
@@ -224,15 +258,28 @@ function quiz(b, rc, key) {
     if (done) return;
     if (isMulti) {
       if (selected.has(k)) selected.delete(k); else selected.add(k);
-      buttons[k].setAttribute('aria-checked', String(selected.has(k)));
-      buttons[k].classList.toggle('selected', selected.has(k));
-      check.disabled = selected.size === 0;
     } else {
       selected.clear(); selected.add(k);
+    }
+    buttons.forEach((btn, j) => { btn.setAttribute('aria-checked', String(selected.has(j))); btn.classList.toggle('selected', selected.has(j)); });
+    check.disabled = selected.size === 0;
+  }
+  function onKey(e, k) {
+    if (done) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const n = buttons.length;
+      const j = (k + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+      buttons[j].focus();
+      if (!isMulti) choose(j);
+      e.preventDefault();
+    } else if (e.key === 'Enter' && !isMulti && selected.has(k)) {
+      // Enter on the already-chosen answer = Check (keeps keyboard answering fast).
+      e.preventDefault();
       grade();
     }
   }
   function grade() {
+    if (done || selected.size === 0) return;
     done = true;
     const correct = selected.size === answers.size && [...selected].every((k) => answers.has(k));
     buttons.forEach((btn, k) => {
@@ -251,25 +298,32 @@ function quiz(b, rc, key) {
     feedback.className = `quiz-feedback ${correct ? 'ok' : 'bad'}`;
     verdict.innerHTML = '';
     verdict.append(icon(correct ? icons.check : icons.x), correct ? 'Correct.' : (isMulti ? 'Not quite — compare the marked choices.' : 'Not quite.'));
-    check.hidden = true;
+    whyNotBox.innerHTML = '';
+    for (const e of whyNotEntries(b.whyNot, answers, selected, isMulti)) {
+      whyNotBox.append(h('p', { class: `why-not-item ${e.kind}` },
+        h('span', { class: 'why-not-label' }, `${letter(e.k)} — ${e.kind === 'missed' ? 'you missed this one' : 'why not'}: `),
+        h('span', { html: e.html })));
+    }
+    whyNotBox.hidden = !whyNotBox.childNodes.length;
+    check.hidden = true; hint.hidden = true;
     retry.hidden = false;
     try { recordQuiz(qkey, correct); } catch { /* ignore */ }
+    retry.focus({ preventScroll: true });
   }
   function reset() {
     done = false; selected.clear();
     buttons.forEach((btn) => { btn.className = 'choice'; btn.setAttribute('aria-checked', 'false'); btn.removeAttribute('aria-disabled'); btn.querySelector('.choice-verdict').innerHTML = ''; });
     feedback.hidden = true; feedback.className = 'quiz-feedback';
-    check.hidden = !isMulti; check.disabled = true; retry.hidden = true;
+    check.hidden = false; check.disabled = true; hint.hidden = false; retry.hidden = true;
     buttons[0] && buttons[0].focus();
   }
-  check.hidden = !isMulti;
   return h('section', { class: 'b-quiz' },
     h('div', { class: 'block-head' }, icon(icons.quiz), h('span', { class: 'eyebrow' }, 'Check yourself'),
       isMulti ? h('span', { class: 'pill' }, 'Select all that apply') : null,
       prior ? h('span', { class: `pill ${prior.last ? 'pill-ok' : ''}`, title: `${prior.attempts} attempt(s)` }, prior.last ? 'Answered correctly before' : 'Tried before') : null),
     h('div', { class: 'quiz-q', id: `${name}-q`, html: str(b.q) }),
     list,
-    h('div', { class: 'quiz-actions' }, check, retry),
+    h('div', { class: 'quiz-actions' }, check, hint, retry),
     feedback);
 }
 

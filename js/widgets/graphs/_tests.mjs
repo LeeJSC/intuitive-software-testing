@@ -227,5 +227,38 @@ for (const [name, t] of Object.entries(CFG_TEMPLATES)) {
   eq(r.leftover, null, 'no leftover creates');
 }
 
+// ---- review-fix round (F-gr-02, -05, -08, -12, -13, -19, walkthrough challenge strip)
+{
+  // blocked FSM transitions (guard can never hold) form no pairs and do not count as live
+  const fsm = { states: [{ id: 'Closed', initial: true }, { id: 'Open' }, { id: 'Moving' }], transitions: [
+    { from: 'Closed', to: 'Open', event: 'openButton' }, { from: 'Open', to: 'Closed', event: 'closeButton' }, { from: 'Open', to: 'Closed', event: 'timeout' },
+    { from: 'Closed', to: 'Moving', event: 'call' }, { from: 'Moving', to: 'Closed', event: 'arrive' }, { from: 'Moving', to: 'Open', event: 'openButton', blocked: 'speed > 0' }] };
+  const cov = C.fsmCoverage(fsm, [[0, 1, 0, 2, 3, 4, 3, 4, 0, 1, 3, 4], [0, 2, 0]]);
+  eq([cov.pairs.length, cov.prs.size, cov.live.length], [9, 9, 5], 'door FSM: blocked transition excluded; two tests cover all 9 pairs');
+  ok(!cov.pairs.some(([a, b]) => a === 5 || b === 5), 'no pair uses the blocked transition');
+  // challenge goal + prediction grading
+  const met = { ADC: [true, true], AUC: [true, false], ADUPC: [true, true, true] };
+  ok(C.dataflowGoalMet({ var: 'i', criterion: 'ADUPC', maxTests: 3 }, { v: 'i', crit: 'ADUPC', nTests: 3, met }), 'goal met');
+  ok(!C.dataflowGoalMet({ var: 'i', criterion: 'ADUPC', maxTests: 2 }, { v: 'i', crit: 'ADUPC', nTests: 3, met }), 'goal: too many tests');
+  ok(!C.dataflowGoalMet({ var: 'i', criterion: 'AUC' }, { v: 'i', crit: 'AUC', nTests: 1, met }), 'goal: AUC not complete');
+  ok(!C.dataflowGoalMet({ var: 'x', criterion: 'ADUPC' }, { v: 'i', crit: 'ADUPC', nTests: 1, met }), 'goal: wrong variable');
+  eq(C.gradePrediction(['!', '', '*'], ['!', '*', '*']), { right: 2, total: 3, wrong: [1] }, 'gradePrediction');
+  // round-trip graph with two loops through one node: SRTC 3, CRTC 4
+  const rt = G([['0', '1'], ['1', '2'], ['2', '1'], ['1', '3'], ['3', '1'], ['1', '4']]);
+  eq([C.requirements(rt, 'SRTC').length, C.requirements(rt, 'CRTC').length], [3, 4], 'two-loop graph: SRTC 3, CRTC 4');
+  // coupling-only graph: ADC/AUC/ADUPC = All-Coupling-Def/-Use/-du-Paths, 4 TRs, two tests
+  const cp = C.makeGraph({ nodes: [{ id: 'c1', initial: true, defs: ['x/a', 'y/b'] }, { id: 'c2' }, { id: 'f1' }, { id: 'f2', uses: ['x/a', 'y/b'] }, { id: 'f3', defs: ['r/result'] }, { id: 'f4', defs: ['r/result'] }, { id: 'f5' }, { id: 'c3', uses: ['r/result'], final: true }],
+    edges: [['c1', 'c2'], ['c2', 'f1'], ['f1', 'f2'], ['f2', 'f3'], ['f2', 'f4'], ['f3', 'f5'], ['f4', 'f5'], ['f5', 'c3']].map(([from, to]) => ({ from, to })) });
+  eq(['ADC', 'AUC', 'ADUPC'].map((k) => C.requirements(cp, k).length), [4, 4, 4], 'coupling graph: 4 coupling requirements each');
+  ok(C.coverage(cp, C.requirements(cp, 'AUC'), [['c1', 'c2', 'f1', 'f2', 'f3', 'f5', 'c3'], ['c1', 'c2', 'f1', 'f2', 'f4', 'f5', 'c3']]).complete, 'coupling graph: two tests satisfy All-Coupling-Use');
+  // Fig. 2.56 rebuild: underflow only through the loop, leftover without it
+  const f = C.makeGraph({ nodes: [{ id: 'n0', initial: true }, { id: 'n1' }, { id: 's1' }, { id: 'n2' }, { id: 'n3' }, { id: 's2' }, { id: 'n4' }, { id: 'n5' }, { id: 'n6', final: true }],
+    edges: [{ from: 'n0', to: 'n1', op: 'C' }, { from: 'n1', to: 'n2', op: 'C' }, { from: 'n1', to: 's1', op: '1' }, { from: 's1', to: 'n2', op: '1' }, { from: 'n2', to: 'n3', op: 'C' }, { from: 'n3', to: 'n4', op: 'C' }, { from: 'n3', to: 's2', op: 'D' }, { from: 's2', to: 'n4', op: '1' }, { from: 'n4', to: 'n5', op: '1' }, { from: 'n5', to: 'n3', op: 'D' }, { from: 'n5', to: 'n6', op: '1' }] });
+  const opOf = (a, b) => f.edgeByKey.get(C.ekey(a, b)).op;
+  const an = C.opAnomalies(f, opOf);
+  ok(an.underflow && an.underflow.filter((n) => n === 'n3').length >= 2, 'Fig 2.56: underflow path goes round the loop');
+  eq(PE.reduceOps(an.leftover.slice(1).map((n, i) => opOf(an.leftover[i], n)).join('')), 'CCCC', 'Fig 2.56: CCCC left over without the loop');
+}
+
 console.log(`\ngraphs _tests: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

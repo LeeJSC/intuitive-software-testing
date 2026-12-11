@@ -2,13 +2,16 @@
 import assert from 'node:assert/strict';
 import { parseRoute, href } from '../js/router.js';
 import { buildModel } from '../js/model.js';
-import { buildSearchIndex, search, exactMatch, fuzzy } from '../js/search.js';
+import { buildSearchIndex, search, exactMatch, fuzzy, buildLookup, lookUp, stem } from '../js/search.js';
+import { blockStats, conceptMinutes, sumMinutes, fmtMinutes } from '../js/timing.js';
 import { compileMatcher, findMatches } from '../js/autolink.js';
 import { layeredLayout } from '../js/graph-layout.js';
 import { highlightLines } from '../js/highlight.js';
 import { norm, stripTags, escapeHtml } from '../js/util.js';
 import * as store from '../js/store.js';
 import fixtures from './fixtures.js';
+import { whyNotEntries } from '../js/blocks.js';
+import { quizIssues } from '../tools/validate.mjs';
 
 let passed = 0; let failed = 0;
 async function test(name, fn) {
@@ -259,6 +262,94 @@ await test('store works without localStorage', () => {
   store.importAll(dump);
   assert.equal(store.mastery('x'), 'shaky');
   assert.throws(() => store.importAll({ nope: 1 }));
+});
+
+console.log('time estimates');
+await test('block stats count words, widgets and checks', () => {
+  const st = blockStats([
+    { t: 'p', html: '<b>one</b> two three' }, { t: 'widget', type: 'x', config: {} },
+    { t: 'quiz', q: 'q?', choices: ['a', 'b'], answer: 0, why: 'w' }, { t: 'predict', q: 'p', reveal: 'r' },
+    { t: 'exercise', prompt: 'do it', solution: 'long hidden solution text' }, null, { t: 'mystery' },
+  ]);
+  assert.equal(st.widgets, 1); assert.equal(st.checks, 3);
+  assert.equal(st.words, 3 + 4 + 2 + 2); // p + quiz(q,a,b,w) + predict(q,r) + exercise prompt
+});
+await test('concept minutes = words/200 + 1.5/widget + 1/check', () => {
+  const c = { body: [{ t: 'p', html: Array(400).fill('w').join(' ') }, { t: 'widget', type: 'x', config: {} }, { t: 'quiz', q: 'q', choices: [], answer: 0, why: '' }], takeaways: [] };
+  assert.equal(conceptMinutes(c), 2 + 1.5 + 1 + 1 / 200);
+  assert.equal(conceptMinutes(null), 0);
+  const fx = model.concept('fx-fef');
+  assert.ok(conceptMinutes(fx) > 3 && conceptMinutes(fx) < 15);
+  assert.equal(sumMinutes(['fx-fef', 'ghost'], (id) => model.concept(id)), conceptMinutes(fx));
+});
+await test('formatting', () => {
+  assert.equal(fmtMinutes(0), '0 min'); assert.equal(fmtMinutes(0.3), '~1 min'); assert.equal(fmtMinutes(6.4), '~6 min');
+  assert.equal(fmtMinutes(59.4), '~59 min'); assert.equal(fmtMinutes(60), '~1 h'); assert.equal(fmtMinutes(101), '~1 h 40 min');
+  assert.equal(fmtMinutes(12.4 * 60), '~12 h');
+});
+
+console.log('look up a selection');
+const lk = buildLookup(model);
+await test('stemming', () => {
+  assert.equal(stem('paths'), 'path'); assert.equal(stem('queries'), 'query'); assert.equal(stem('classes'), 'class');
+  assert.equal(stem('class'), 'class'); assert.equal(stem('bus'), 'bus'); assert.equal(stem('analysis'), 'analysis');
+});
+await test('exact title/alias, plural- and case-insensitive', () => {
+  assert.equal(lookUp(lk, 'Prime Paths')[0].id, 'fx-prime-paths');
+  assert.equal(lookUp(lk, 'prime path')[0].id, 'fx-prime-paths');
+  assert.equal(lookUp(lk, 'control flow graphs')[0].id, 'fx-graph-model');
+  assert.equal(lookUp(lk, 'cacc')[0].id, 'fx-cacc');
+});
+await test('a term inside a sentence; longest phrase first', () => {
+  const r = lookUp(lk, 'We want prime path coverage for this loop.');
+  assert.equal(r[0].id, 'fx-prime-paths');
+  const r2 = lookUp(lk, 'Every program has a control flow graph and Boolean logic.');
+  assert.deepEqual(r2.map((x) => x.id).sort(), ['fx-boolean', 'fx-graph-model'].sort());
+});
+await test('acronyms only as written; nothing for unrelated phrases', () => {
+  assert.equal(lookUp(lk, 'Is PPC stronger?')[0].id, 'fx-prime-paths');
+  assert.deepEqual(lookUp(lk, 'an apple'), []);
+  assert.deepEqual(lookUp(lk, 'compact summary'), []);
+  assert.deepEqual(lookUp(lk, ''), []);
+});
+await test('hook words as a last resort', () => {
+  const r = lookUp(lk, 'smoke alarm');
+  assert.ok(Array.isArray(r));
+  const r2 = lookUp(lk, 'bad internal state');
+  assert.equal(r2[0] && r2[0].id, 'fx-fef');
+  assert.equal(r2[0].why, 'hook');
+});
+
+console.log('quiz whyNot');
+const fxQuizzes = fixtures.concepts.flatMap((c) => [...(c.body || []), ...(c.peek || [])]).filter((b) => b && b.t === 'quiz');
+await test('fixtures carry whyNot and pass the validator check', () => {
+  const withWhy = fxQuizzes.filter((q) => q.whyNot);
+  assert.ok(withWhy.length >= 2);
+  for (const q of fxQuizzes) assert.deepEqual(quizIssues(q), []);
+});
+await test('single-select shows only the chosen wrong entry', () => {
+  const q = fxQuizzes.find((b) => !Array.isArray(b.answer) && b.whyNot);
+  assert.deepEqual(whyNotEntries(q.whyNot, new Set([1]), new Set([0]), false).map((e) => [e.k, e.kind]), [[0, 'wrong']]);
+  assert.deepEqual(whyNotEntries(q.whyNot, new Set([1]), new Set([1]), false), []); // correct: nothing
+  assert.deepEqual(whyNotEntries(q.whyNot, new Set([1]), new Set([2]), false).map((e) => e.k), [2]);
+});
+await test('multi-select shows selected-but-wrong and missed entries', () => {
+  const wn = ['a is right', 'b is a trap', '', 'd is a trap'];
+  // answer {0,2}; learner picked {1,2}: 1 wrong, 0 missed (entry exists), 2 correct but '' anyway
+  const got = whyNotEntries(wn, new Set([0, 2]), new Set([1, 2]), true);
+  assert.deepEqual(got.map((e) => [e.k, e.kind]), [[0, 'missed'], [1, 'wrong']]);
+  // missed entry with '' text is skipped; single-select never reports "missed"
+  assert.deepEqual(whyNotEntries(wn, new Set([0]), new Set([3]), false).map((e) => [e.k, e.kind]), [[3, 'wrong']]);
+  assert.deepEqual(whyNotEntries(undefined, new Set([0]), new Set([1]), false), []);
+});
+await test('validator rejects malformed whyNot', () => {
+  const base = { t: 'quiz', q: 'q', choices: ['x', 'y', 'z'], answer: 0, why: 'w' };
+  assert.deepEqual(quizIssues(base), []);
+  assert.deepEqual(quizIssues({ ...base, whyNot: ['', 'b', 'c'] }), []);
+  assert.equal(quizIssues({ ...base, whyNot: ['', 'b'] }).length, 1);
+  assert.equal(quizIssues({ ...base, whyNot: 'nope' }).length, 1);
+  assert.equal(quizIssues({ ...base, whyNot: ['', 2, 'c'] }).length, 1);
+  assert.equal(quizIssues({ ...base, answer: 3 }).length, 1);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

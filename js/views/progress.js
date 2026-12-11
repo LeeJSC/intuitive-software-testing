@@ -5,7 +5,7 @@ import { app } from '../state.js';
 import { href } from '../router.js';
 import { getProgress, resetProgress, exportAll, importAll, persistent } from '../store.js';
 import { chip, moduleColor } from '../links.js';
-import { stats, progressBar } from './common.js';
+import { stats, progressBar, timeOf } from './common.js';
 import { toast } from '../toast.js';
 
 export function progressView(main) {
@@ -14,10 +14,17 @@ export function progressView(main) {
   const p = getProgress();
   const ids = model.concepts.map((c) => c.id);
   const all = stats(ids);
+  const pathTime = timeOf(model.pathSeq);
   const quizzes = Object.values(p.quiz);
   const firstTry = quizzes.filter((q) => q.first).length;
   const shaky = ids.filter((id) => p.assess[id] === 'shaky');
   const fresh = ids.filter((id) => p.assess[id] === 'new');
+  // Retrieval practice: lessons whose quiz you last got wrong, and lessons opened over a week ago
+  // that you never marked "Got it" (spaced re-visit).
+  const missed = [...new Set(Object.entries(p.quiz).filter(([, q]) => q && q.last === false).map(([k]) => k.split(':')[0]))]
+    .filter((id) => model.concept(id));
+  const WEEK = 7 * 24 * 3600 * 1000;
+  const stale = ids.filter((id) => p.visited[id] && Date.now() - p.visited[id] > WEEK && !['got', 'shaky', 'new'].includes(p.assess[id]) && !missed.includes(id)).slice(0, 12);
   const stat = (n, label, cls = '') => h('div', { class: `stat ${cls}` }, h('span', { class: 'stat-n' }, String(n)), h('span', { class: 'stat-l' }, label));
 
   const moduleRows = (mods) => h('div', { class: 'mod-rows' }, mods.map((m) => {
@@ -25,7 +32,8 @@ export function progressView(main) {
     return h('div', { class: 'mod-row', style: { '--mc': moduleColor(m.id) } },
       h('a', { class: 'mod-name', href: href('module', m.id) }, h('span', { class: 'swatch' }), m.title),
       progressBar(st),
-      h('span', { class: 'small muted mod-nums' }, `${st.visited}/${st.total}`, st.got ? ` · ${st.got} ✓` : '', st.shaky ? ` · ${st.shaky} shaky` : ''));
+      h('span', { class: 'small muted mod-nums' }, `${st.visited}/${st.total}`, st.got ? ` · ${st.got} ✓` : '', st.shaky ? ` · ${st.shaky} shaky` : '',
+        (() => { const t = timeOf(m.concepts); return t.left > 0 ? ` · ${t.leftText} left` : ''; })()));
   }));
 
   const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true });
@@ -49,13 +57,16 @@ export function progressView(main) {
       stat(`${all.visited}/${all.total}`, 'concepts visited'),
       stat(all.got, 'marked “Got it”', 'ok'),
       stat(all.shaky, 'marked “Shaky”', 'warn'),
-      stat(quizzes.length ? `${firstTry}/${quizzes.length}` : '—', 'quizzes right first try')),
+      stat(quizzes.length ? `${firstTry}/${quizzes.length}` : '—', 'quizzes right first try'),
+      pathTime.left > 0 ? stat(pathTime.leftText, `left on the learning path (of ${pathTime.totalText})`) : stat('✓', 'every path lesson opened')),
     h('section', { class: 'review' },
       h('h2', null, 'Review next'),
-      shaky.length || fresh.length
-        ? [shaky.length ? h('div', null, h('p', { class: 'label' }, 'Shaky — worth a second pass'), h('div', { class: 'chips' }, shaky.map((id) => chip(id)))) : null,
+      shaky.length || fresh.length || missed.length || stale.length
+        ? [missed.length ? h('div', null, h('p', { class: 'label' }, 'Quizzes to retry — your last answer was off'), h('div', { class: 'chips' }, missed.map((id) => chip(id)))) : null,
+          stale.length ? h('div', null, h('p', { class: 'label' }, 'Opened over a week ago — a quick refresh makes it stick'), h('div', { class: 'chips' }, stale.map((id) => chip(id)))) : null,
+          shaky.length ? h('div', null, h('p', { class: 'label' }, 'Shaky — worth a second pass'), h('div', { class: 'chips' }, shaky.map((id) => chip(id)))) : null,
           fresh.length ? h('div', null, h('p', { class: 'label' }, 'Marked “New to me”'), h('div', { class: 'chips' }, fresh.map((id) => chip(id)))) : null]
-        : h('p', { class: 'muted' }, 'Nothing flagged. At the end of each lesson, mark how it feels — shaky concepts collect here.')),
+        : h('p', { class: 'muted' }, 'Nothing flagged. At the end of each lesson, mark how it feels — shaky concepts and quizzes you missed collect here.')),
     h('section', null, h('h2', null, 'Learning path'), moduleRows(model.pathModules)),
     model.toolkitModules.length ? h('section', null, h('h2', null, 'Toolkit'), moduleRows(model.toolkitModules)) : null,
     h('section', { class: 'data-actions' },

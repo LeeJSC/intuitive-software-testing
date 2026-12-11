@@ -3,6 +3,7 @@
 // recognizer, and (mutation mode) apply one grammar mutation per derivation to make invalid inputs.
 import { h, clear, tryLine, errorBox, btn, safeMount, store } from './dom.js';
 import * as G from './grammar.js';
+const opName = (id) => ((G.GRAMMAR_OPERATORS.find((o) => o.id === id) || {}).name || id).toLowerCase();
 
 export const bnfDeriver = {
   type: 'syn-bnf-deriver',
@@ -152,7 +153,7 @@ function build(el, cfg, ctx) {
       if (muts.length) {
         const det = h('details', { class: 'w-syn-mutchoices' }, h('summary', null, `✱ ${muts.length} mutated productions for ${node.name} (use one per derivation)`));
         const mb = h('div', { class: 'w-syn-choices' });
-        for (const c of muts) mb.appendChild(btn(`✱ ${c.op}: ${c.label}`, () => { pushClone(); c.apply(); snapshot(); render(); }, 'w-syn-choice is-mut', c.desc));
+        for (const c of muts) mb.appendChild(btn(`✱ ${c.op} (${opName(c.op)}): ${c.label}`, () => { pushClone(); c.apply(); snapshot(); render(); }, 'w-syn-choice is-mut', c.desc));
         det.appendChild(mb);
         box.appendChild(det);
       } else if (state.mutate && used) box.appendChild(h('p', { class: 'w-syn-note' }, 'This derivation already contains its one mutation.'));
@@ -183,7 +184,7 @@ function build(el, cfg, ctx) {
     tbl.appendChild(h('thead', null, h('tr', null, h('th', null, 'op'), h('th', null, 'where'), h('th', null, 'mutant string'), h('th', null, 'in grammar?'), h('th', null, ''))));
     const tb = h('tbody');
     for (const m of list) {
-      tb.appendChild(h('tr', null, h('td', { class: 'w-syn-mono' }, m.op), h('td', { class: 'w-syn-mono' }, m.desc), h('td', null, h('code', { class: 'w-syn-str' }, m.text || 'ε')),
+      tb.appendChild(h('tr', null, h('td', { class: 'w-syn-mono', title: opName(m.op) }, h('abbr', { title: opName(m.op) }, m.op)), h('td', { class: 'w-syn-mono' }, m.desc), h('td', null, h('code', { class: 'w-syn-str' }, m.text || 'ε')),
         h('td', { class: m.valid ? 'w-syn-muted' : 'w-syn-bad' }, m.valid ? 'yes (valid)' : 'no — invalid'),
         h('td', null, btn('+', () => { state.tests.push({ text: m.text, prods: [], terms: [], muts: [{ op: m.op, prodId: m.prodId, desc: m.desc }], valid: m.valid }); saveTests(); render(); }, 'w-syn-btn-x', 'add to test set'))));
     }
@@ -237,6 +238,7 @@ function build(el, cfg, ctx) {
       const req = G.mpcRequirements(g);
       box.appendChild(h('div', { class: 'w-syn-covrow' }, h('b', null, `MOC ${opsUsed.size}/4`), ' grammar mutation operators used: ',
         G.GRAMMAR_OPERATORS.map((o) => h('code', { class: 'w-syn-pill' + (opsUsed.has(o.id) ? ' is-cov' : ''), title: o.name }, o.id))));
+      box.appendChild(h('p', { class: 'w-syn-note w-syn-legend' }, G.GRAMMAR_OPERATORS.map((o, k) => [k ? ' · ' : '', h('b', null, o.id), ' = ' + o.name.toLowerCase()])));
       box.appendChild(h('div', { class: 'w-syn-covrow' }, h('b', null, `MPC ${req.filter((r) => pairs.has(r)).length}/${req.length}`), ' (operator, production) pairs used.'));
     }
     return box;

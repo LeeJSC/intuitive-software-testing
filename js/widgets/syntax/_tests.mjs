@@ -6,6 +6,7 @@ import * as G from './grammar.js';
 import * as X from './xmlschema.js';
 import * as S from './smv.js';
 import { PROGRAMS } from './programs.js';
+import * as LC from './labcore.js';
 
 let passed = 0;
 const test = (name, fn) => { try { fn(); passed++; } catch (e) { console.error('FAIL', name, '\n ', e.message); process.exitCode = 1; } };
@@ -120,6 +121,64 @@ test('killMatrix runs on every preset', () => {
     assert.equal(km.res.length, r.mutants.length);
   }
 });
+
+// ---------------------------------------------------------------- lab logic: process order (Fig. 5.2), equivalence helpers
+const strongKills = (prog, tests) => {
+  const r = buildMutants(PROGRAMS[prog].src); const an = new Analyzer(r.program);
+  const P = tests.map((t) => parseArgs(t, r.program.params));
+  return r.mutants.map((m) => P.map((a) => an.analyse(m, a).strong));
+};
+test('process order: lastIndexOf new kills 45,5,1,0 vs all kills 45,25,40,45 (duplicate test is ineffective)', () => {
+  const po = LC.processOrder(strongKills('lastIndexOf', ['[4, 7, 4], 4', '[1, 2], 9', '[5], 5', '[4, 7, 4], 4']), 4);
+  assert.deepEqual(po.newKills, [45, 5, 1, 0]);
+  assert.deepEqual(po.total, [45, 25, 40, 45]);
+  assert.equal(po.firstKiller.filter((f) => f >= 0).length, 51);
+});
+test('process order: min 5,7 | 7,5 | 5,7 gives new kills 14,15,0', () => {
+  assert.deepEqual(LC.processOrder(strongKills('min', ['5, 7', '7, 5', '5, 7']), 3).newKills, [14, 15, 0]);
+});
+test('process order: order matters (reversing changes who is ineffective)', () => {
+  const k = strongKills('min', ['5, 7', '7, 5', '5, 7']);
+  const rev = k.map((row) => [...row].reverse());
+  assert.deepEqual(LC.processOrder(rev, 3).newKills, [14, 15, 0]); // symmetric here: copies are interchangeable
+  assert.deepEqual(LC.processOrder(k.map((row) => [row[1], row[0], row[2]]), 3).newKills, [21, 8, 0]);
+});
+test('obvious equivalents: +e and -0 only; never killable on the small domain', () => {
+  const ok = (before, after) => LC.isObviousEquivalent({ before, after });
+  assert.ok(ok('x', '+x') && ok('0', '-0') && ok('x[i]', '+x[i]') && ok('return minVal;', 'return +minVal;'));
+  assert.ok(!ok('x', '-x') && !ok('1', '-1') && !ok('a + b', 'a - b') && !ok('x', 'x++') && !ok('a', 'a') && !ok('10', '-10'));
+  for (const name of ['sum', 'lastIndexOf', 'clamp', 'min', 'inRange']) {
+    const r = buildMutants(PROGRAMS[name].src); const an = new Analyzer(r.program);
+    const obv = r.mutants.filter(LC.isObviousEquivalent);
+    assert.ok(obv.length > 0, name);
+    for (const m of obv) assert.equal(LC.searchSmallInputs(an, m, r.program.params).found, null, name + ' ' + m.after);
+  }
+  assert.equal(buildMutants(PROGRAMS.sum.src).mutants.filter(LC.isObviousEquivalent).length, 10);
+});
+test('small-input search: finds killers, and the 14 equivalent mutants of sum have none', () => {
+  const r = buildMutants(PROGRAMS.sum.src); const an = new Analyzer(r.program);
+  const res = r.mutants.map((m) => LC.searchSmallInputs(an, m, r.program.params));
+  assert.equal(res.filter((x) => !x.found).length, 14);
+  assert.ok(res.every((x) => x.exhaustive));
+  const k = res.find((x) => x.found);
+  assert.ok(an.analyse(r.mutants[res.indexOf(k)], k.found).strong);
+  // weak search: isEven x = 0 mutant is weakly killed by a small negative even input
+  const e = buildMutants(PROGRAMS.isEven.src, { custom: [{ find: '0 - x', replace: '0', line: 3 }] });
+  const w = LC.searchSmallInputs(new Analyzer(e.program), e.mutants[0], e.program.params, 'weak');
+  assert.ok(w.found && w.found[0] < 0);
+  assert.equal(LC.argsText([[1, -2], 3]), '[1, -2], 3');
+  assert.equal(LC.smallInputs([{ type: 'double' }]).inputs.length, 0);
+});
+test('zeroFix: if(false) mutant is weakly killed by x = 0 but never strongly (masking)', () => {
+  const src = 'int zeroFix(int x) {\n  int r = x;\n  if (x == 0) {\n    r = 0;\n  }\n  return r;\n}';
+  const r = buildMutants(src, { custom: [{ find: 'x == 0', replace: 'false' }] });
+  const an = new Analyzer(r.program);
+  const z = an.analyse(r.mutants[0], [0]);
+  assert.ok(z.reached && z.weak && !z.strong);
+  assert.equal(LC.searchSmallInputs(an, r.mutants[0], r.program.params).found, null);
+  assert.deepEqual(LC.searchSmallInputs(an, r.mutants[0], r.program.params, 'weak').found, [0]);
+});
+test('operator gloss', () => { assert.ok(LC.opGloss('ROR').startsWith('Relational Operator Replacement')); assert.equal(LC.opGloss('XYZ'), ''); });
 
 // ---------------------------------------------------------------- grammars (§5.1.1, §5.5)
 test('stream grammar: 13 terminals, 18 productions, DC from action = 2 × 1110 × 10^6', () => {
@@ -263,12 +322,44 @@ for (const w of widgets) {
   });
 }
 
+test('lab widget: new-kills column marks a duplicated test ineffective; helpers render', () => {
+  const w = widgets.find((x) => x.type === 'syn-mutation-lab');
+  const el = new Node0('div');
+  const api = w.mount(el, { program: 'lastIndexOf', tests: ['[4, 7, 4], 4', '[1, 2], 9', '[5], 5', '[4, 7, 4], 4'], challenge: ['one', 'two'] }, ctx());
+  const rows = all(el).filter((n) => n.tagName === 'tr' && (n.className || '').includes('is-ineffective'));
+  assert.equal(rows.length, 1, 'exactly the duplicate is ineffective');
+  assert.ok(rows[0].textContent.includes('t4'));
+  assert.ok(el.textContent.includes('new kills') && el.textContent.includes('Challenge'));
+  const auto = all(el).find((n) => n.tagName === 'button' && n.textContent.startsWith('Auto-mark'));
+  assert.ok(auto, 'auto-mark button');
+  fire(auto, 'click');
+  assert.ok(el.textContent.includes('marked equivalent') && el.textContent.includes('Marked 10'));
+  const row = all(el).find((n) => n.tagName === 'tr' && n.attrs.tabindex === '0');
+  fire(row, 'click');
+  const search = all(el).find((n) => n.tagName === 'button' && n.textContent.startsWith('Search small inputs'));
+  assert.ok(search, 'search button in detail');
+  fire(search, 'click');
+  assert.ok(/kills it|evidence, not proof/.test(el.textContent));
+  assert.ok(all(el).some((n) => n.tagName === 'abbr' && (n.attrs.title || '').includes('Operator')), 'operator gloss');
+  api.destroy();
+});
+
+test('gallery: integration and OO cards offer a "Which test kills it?" reveal', () => {
+  const w = widgets.find((x) => x.type === 'syn-operator-gallery');
+  for (const family of ['integration', 'oo']) {
+    const el = new Node0('div');
+    const api = w.mount(el, { family, families: [family] }, ctx());
+    assert.ok(el.textContent.includes('Which test kills it?'), family);
+    api.destroy();
+  }
+});
+
 // every widget block used in content/syntax.js mounts without an error box
 const content = (await import('../../../content/syntax.js')).default;
 const byType = new Map(widgets.map((w) => [w.type, w]));
 for (const cpt of content.concepts) {
   (cpt.body || []).forEach((b, i) => {
-    if (b.t !== 'widget') return;
+    if (b.t !== 'widget' || b.type === 'gr-graph') return; // gr-graph (graphs package) is checked below
     test(`content ${cpt.id}.body[${i}] (${b.type}) mounts cleanly`, () => {
       const w = byType.get(b.type);
       assert.ok(w, 'unknown widget type ' + b.type);
@@ -278,6 +369,20 @@ for (const cpt of content.concepts) {
       assert.ok(!bad.length, 'error shown: ' + (bad[0] && bad[0].textContent.slice(0, 200)));
       api.destroy();
     });
+  });
+}
+{
+  const GC = await import('../graphs/core.js');
+  const blk = content.concepts.find((c) => c.id === 'regex-and-fsm-grammars').body.find((b) => b.type === 'gr-graph');
+  test('bank FSM (gr-graph): 12 edges; deposit 123 $45.67 + debit 890 $1.23 covers EC, a one-digit amount misses the loop', () => {
+    const g = GC.makeGraph(blk.config);
+    const trs = GC.requirements(g, 'EC');
+    assert.equal(trs.length, 12);
+    const p = ['Ready', 'Dep', 'A1', 'A2', 'A3', 'S', 'D', 'D', 'P', 'C1', 'Ready', 'Deb', 'A1', 'A2', 'A3', 'S', 'D', 'P', 'C1', 'Ready'];
+    assert.ok(GC.isTestPath(g, p));
+    assert.equal(GC.coverage(g, trs, [p]).met, 12);
+    assert.equal(GC.coverage(g, trs, [p.filter((x, i) => !(x === 'D' && p[i - 1] === 'D'))]).met, 11);
+    assert.ok(G.recognize(G.loadPreset('bank'), 'deposit 123 $45.67\ndebit 890 $1.23').ok);
   });
 }
 

@@ -116,3 +116,26 @@
 .w-syn-const { font-family: var(--font-mono); font-size: inherit; padding: 0 0.2rem; border: 1px dashed var(--accent); border-radius: 3px; background: transparent; color: inherit; cursor: pointer; }
 .w-syn-const.is-on { background: var(--warn-soft); border-style: solid; border-color: var(--warn); font-weight: 700; }
 .w-syn-xml { white-space: pre; }
+
+/* lab: challenge strip, legend, stillborn list, phone layout */
+.w-syn-challenge { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface); font-size: 0.88rem; }
+.w-syn-challenge ol { margin: 0.2rem 0 0; padding-left: 1.4rem; }
+.w-syn-challenge li { margin: 0.1rem 0; }
+.w-syn-legend abbr, .w-syn-table abbr { text-decoration: underline dotted; cursor: help; }
+.w-syn-stillborn summary { cursor: pointer; }
+.w-syn-stillborn ul { margin: 0.2rem 0; padding-left: 1.2rem; }
+@media (max-width: 480px) {
+  .w-syn-table.w-syn-stack thead { display: none; }
+  .w-syn-table.w-syn-stack, .w-syn-table.w-syn-stack tbody, .w-syn-table.w-syn-stack tr, .w-syn-table.w-syn-stack td { display: block; width: 100%; box-sizing: border-box; }
+  .w-syn-table.w-syn-stack tr { border: 1px solid var(--border); border-radius: var(--radius-sm); margin: 0 0 0.4rem; padding: 0.2rem 0.3rem; }
+  .w-syn-table.w-syn-stack td { border: 0; padding: 0.12rem 0.2rem; }
+  .w-syn-table.w-syn-stack td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+  .w-syn-table.w-syn-stack tr.is-killed td:first-child, .w-syn-table.w-syn-stack tr.is-alive td:first-child, .w-syn-table.w-syn-stack tr.is-eq td:first-child { border-left-width: 0; }
+  .w-syn-table.w-syn-stack tr.is-killed { border-left: 3px solid var(--ok); }
+  .w-syn-table.w-syn-stack tr.is-alive { border-left: 3px solid var(--bad); }
+  .w-syn-table.w-syn-stack tr.is-eq { border-left: 3px solid var(--muted); }
+  .w-syn-in { width: 100%; }
+  .w-syn-tall { max-height: 30rem; }
+}
+.w-syn-kill { margin: 0.3rem 0; font-size: 0.88rem; }
+.w-syn-kill summary { cursor: pointer; color: var(--accent); }

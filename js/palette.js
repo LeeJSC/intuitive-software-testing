@@ -1,9 +1,9 @@
-// Search / command palette (/ or Ctrl/Cmd+K) and the "Explain" selection button.
+// Search / command palette (/ or Ctrl/Cmd+K) and the "Look up" selection button.
 import { h, clear, icon, trapFocus } from './dom.js';
 import { icons } from './icons.js';
 import { app } from './state.js';
 import { href } from './router.js';
-import { search, exactMatch } from './search.js';
+import { search, buildLookup, lookUp } from './search.js';
 import { getProgress, mastery } from './store.js';
 import { moduleColor } from './links.js';
 import { escapeHtml, norm } from './util.js';
@@ -156,38 +156,60 @@ function choose(k, full) {
   }
 }
 
-// ---------------------------------------------------------------- Explain on selection
+// ---------------------------------------------------------------- Look up a selection
+// Select a word, phrase or sentence in a lesson or refresher and press "Look up": the best
+// matching concept (title, alias or hook; plural/case-insensitive) opens in the peek drawer with
+// the other matches listed above it. Only when nothing matches does it fall back to the palette.
 let explainBtn = null;
 let explainText = '';
+let lookupTable = null;
+const MAX_SELECTION = 300;
+
+export function lookupSelection(text) {
+  if (!lookupTable && app.model) lookupTable = buildLookup(app.model);
+  return lookupTable ? lookUp(lookupTable, text, 6) : [];
+}
 
 export function initExplain() {
-  explainBtn = h('button', { class: 'explain-btn', type: 'button', hidden: true, 'aria-label': 'Explain the selected text' }, icon(icons.sparkle), 'Explain');
+  explainBtn = h('button', { class: 'explain-btn', type: 'button', hidden: true, 'aria-label': 'Look up the selected text', title: 'Open the refresher for the selected term' }, icon(icons.search), 'Look up');
   explainBtn.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection
   explainBtn.addEventListener('click', () => {
     const text = explainText;
     hideExplain();
     const sel = window.getSelection();
     const inDrawer = !!(sel && sel.anchorNode && sel.anchorNode.parentElement && sel.anchorNode.parentElement.closest('.drawer'));
+    const from = sel && sel.anchorNode && sel.anchorNode.parentElement && sel.anchorNode.parentElement.closest('[tabindex], a, button, p, li, section');
     if (sel) sel.removeAllRanges();
-    const id = app.searchIndex && exactMatch(app.searchIndex, text);
-    if (id) app.peek(id, { push: inDrawer });
-    else { if (inDrawer) app.closePeek({ restoreFocus: false }); openPalette(text); }
+    const hits = lookupSelection(text);
+    if (hits.length) {
+      app.peek(hits[0].id, { push: inDrawer, from, lookup: { query: text, alts: hits.slice(1).map((r) => r.id) } });
+    } else {
+      if (inDrawer) app.closePeek({ restoreFocus: false });
+      openPalette(text.length > 60 ? text.slice(0, 60) : text);
+    }
   });
   document.body.append(explainBtn);
+  let coarse = false;
+  try { coarse = window.matchMedia('(pointer: coarse)').matches; } catch { /* ignore */ }
   const check = () => {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) { hideExplain(); return; }
     const text = sel.toString().replace(/\s+/g, ' ').trim();
     const node = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
     const zone = node && node.closest('[data-explain]');
-    if (!zone || node.closest('input,textarea,.widget,pre') || text.length < 2 || text.length > 80) { hideExplain(); return; }
+    if (!zone || node.closest('input,textarea,select,pre,svg,[contenteditable]') || text.length < 2 || text.length > MAX_SELECTION) { hideExplain(); return; }
     const rect = sel.getRangeAt(0).getBoundingClientRect();
     if (!rect || (!rect.width && !rect.height)) { hideExplain(); return; }
     explainText = text;
     explainBtn.hidden = false;
     const bw = explainBtn.offsetWidth || 90;
+    const bh = explainBtn.offsetHeight || 34;
     const left = Math.min(window.innerWidth - bw - 8, Math.max(8, rect.left + rect.width / 2 - bw / 2));
-    const top = rect.top > 48 ? rect.top - 40 : rect.bottom + 8;
+    // Above the selection with a gap (so it never covers the selected words); on touch screens the
+    // OS selection menu sits above, so go below the selection handles instead.
+    const above = rect.top - bh - 10;
+    const below = rect.bottom + (coarse ? 30 : 10);
+    const top = !coarse && above > 56 ? above : Math.min(window.innerHeight - bh - 8, below);
     explainBtn.style.left = `${left}px`;
     explainBtn.style.top = `${top}px`;
   };

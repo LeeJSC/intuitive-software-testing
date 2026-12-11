@@ -1,6 +1,6 @@
 // lg-kmap — 2–4 clause Karnaugh map: edit cells, see prime implicants, minimal DNFs of
 // f and f̄, unique true points, near false points, and check IC / UTPC / CUTPNFP test sets.
-import { h, s, clear, tryLine, errorBox, safeMount, seg, btn, litsNode, dnfNode } from './dom.js';
+import { h, s, clear, tryLine, challenge, errorBox, safeMount, seg, btn, litsNode, dnfNode } from './dom.js';
 import { parse } from './expr.js';
 import { fnOf, primeImplicants, minimalCovers, termLits, termHas } from './boolfn.js';
 import { parseDnf, dnfFn, uniqueTruePoints, nearFalsePoints, dnfCheck, dnfMinimalSet, pointText } from './dnf.js';
@@ -50,6 +50,7 @@ function mountKmap(el, cfg, ctx) {
   el.appendChild(tryLine(cfg.try || (st.editable
     ? 'click cells to switch them between 0 and 1. Rectangles are the prime implicants of the minimal DNF; click an implicant in the list to see its unique true points (U) and near false points (N).'
     : 'click an implicant in the list to see its unique true points (U) and near false points (N); switch to “pick tests” to build a test set.')));
+  if (cfg.challenge) { const ch = challenge(cfg.challenge); if (ch) el.appendChild(ch); }
   const top = h('div', { class: 'w-lg-controls' });
   el.appendChild(top);
   const main = h('div', { class: 'w-lg-kwrap' });

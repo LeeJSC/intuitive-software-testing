@@ -1,5 +1,5 @@
 import { h, clear, frame, btn, defineWidget } from './util.js';
-import { parse, evaluate, variables, subexpressions, format, truthRows } from './logic-core.js';
+import { parse, evaluate, evaluatedVars, variables, subexpressions, format, truthRows } from './logic-core.js';
 
 const MAX_VARS = 6;
 
@@ -11,6 +11,7 @@ function mount(el, config, ctx) {
   const label = (v) => (config.labels === '10' ? (v ? '1' : '0') : (v ? 'T' : 'F'));
   let showSub = config.sub !== undefined ? !!config.sub : !ctx.inDrawer;
   const editable = config.editable !== false;
+  const shortCircuit = !!config.shortCircuit && config.compare === undefined; // adds a “not evaluated in Java” column
 
   const mk = (val, name) => h('input', {
     type: 'text', value: val, class: 'w-fnd-expr', spellcheck: 'false', autocomplete: 'off',
@@ -55,8 +56,9 @@ function mount(el, config, ctx) {
     const head = [...vars.map((v) => h('th', { scope: 'col', class: 'w-fnd-var', text: v })), ...subs.map((s) => h('th', { scope: 'col', class: 'w-fnd-sub', text: s.text }))];
     if (b) head.push(h('th', { scope: 'col', text: 'A' }), h('th', { scope: 'col', text: 'B' }));
     else head.push(h('th', { scope: 'col', class: 'w-fnd-res', text: format(a) }));
+    if (shortCircuit) head.push(h('th', { scope: 'col', text: 'not evaluated (Java && / ||)' }));
     const rows = truthRows(vars, order);
-    let trueCount = 0; let diffs = 0;
+    let trueCount = 0; let diffs = 0; let skippedRows = 0;
     const tbody = h('tbody');
     rows.forEach((env, i) => {
       const va = evaluate(a, env);
@@ -68,6 +70,12 @@ function mount(el, config, ctx) {
         ...subs.map((s) => { const x = evaluate(s.ast, env); return h('td', { class: 'w-fnd-subcell ' + (x ? 'w-fnd-T' : 'w-fnd-F'), text: label(x) }); })];
       if (b) cells.push(h('td', { class: 'w-fnd-res ' + (va ? 'w-fnd-T' : 'w-fnd-F'), text: label(va) }), h('td', { class: 'w-fnd-res ' + (vb ? 'w-fnd-T' : 'w-fnd-F'), text: label(vb) }));
       else cells.push(h('td', { class: 'w-fnd-res ' + (va ? 'w-fnd-T' : 'w-fnd-F'), text: label(va) }));
+      if (shortCircuit) {
+        const read = evaluatedVars(a, env);
+        const skipped = vars.filter((v) => !read.has(v));
+        if (skipped.length) skippedRows++;
+        cells.push(h('td', { class: skipped.length ? 'w-fnd-skip' : 'w-fnd-muted', text: skipped.length ? skipped.join(', ') : '—' }));
+      }
       tbody.append(h('tr', { class: (differ ? 'w-fnd-diff' : '') + (!b && va ? ' w-fnd-rowtrue' : '') }, h('td', { class: 'w-fnd-rowno', text: String(i + 1) }), cells));
     });
     out.append(h('table', { class: 'w-fnd-table w-fnd-truth' }, h('thead', {}, h('tr', {}, h('th', { text: '#' }), head)), tbody));
@@ -77,7 +85,7 @@ function mount(el, config, ctx) {
         : `<b class="w-fnd-bad-text">Not equivalent</b>: they disagree on ${diffs} of ${rows.length} rows (red).`;
     } else {
       const kind = trueCount === rows.length ? ' — a <b>tautology</b> (always true)' : trueCount === 0 ? ' — <b>unsatisfiable</b> (never true)' : '';
-      summary.innerHTML = `True in ${trueCount} of ${rows.length} rows${kind}.`;
+      summary.innerHTML = `True in ${trueCount} of ${rows.length} rows${kind}.` + (shortCircuit ? ` In ${skippedRows} row${skippedRows === 1 ? '' : 's'} Java never evaluates some clause, so a fault hidden there cannot be reached.` : '');
     }
   }
   render();

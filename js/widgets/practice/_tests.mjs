@@ -303,7 +303,8 @@ console.log(`\n${n} tests passed`);
 
 // ------------------------------------------------------------ OO coupling (appended)
 const { COUPLING_DEMO } = await import('./logic/demos.js');
-const { bindingTriples, couplingCriteria, family } = await import('./logic/coupling.js');
+const { bindingTriples, couplingCriteria, family, defUseRows, minimumTests } = await import('./logic/coupling.js');
+const DEMOS2 = await import('./logic/demos.js');
 test('coupling: binding triples reproduce the book’s Table 7.5', () => {
   assert.deepEqual(family(COUPLING_DEMO, 'A'), ['A', 'B', 'C', 'D']);
   const t = Object.fromEntries(bindingTriples(COUPLING_DEMO).map((b) => [b.t, b]));
@@ -316,6 +317,42 @@ test('coupling: ACS needs one useful type, APC needs every feasible type', () =>
   assert.deepEqual([couplingCriteria(COUPLING_DEMO, ['A']).acs, couplingCriteria(COUPLING_DEMO, ['A']).apc], [true, false]);
   assert.equal(couplingCriteria(COUPLING_DEMO, ['A', 'B', 'C']).apc, true);
   assert.deepEqual(couplingCriteria(COUPLING_DEMO, ['B']).missing, ['A', 'C']);
+});
+test('coupling: DEFUSE demo separates ACDU/APCDU from ACS/APC (minimum 1/3/2/4 tests)', () => {
+  const { DEFUSE_DEMO } = DEMOS2;
+  const t = Object.fromEntries(bindingTriples(DEFUSE_DEMO).map((b) => [b.t, b]));
+  assert.deepEqual(t.A.couplingSet, ['A.u', 'A.v']);
+  assert.deepEqual([t.B.couplingSet, t.C.couplingSet], [['A.u'], ['A.u']]);
+  assert.equal(defUseRows(DEFUSE_DEMO).length, 5);
+  assert.deepEqual(['acs', 'apc', 'acdu', 'apcdu'].map((c) => minimumTests(DEFUSE_DEMO, c).length), [1, 3, 2, 4]);
+  assert.deepEqual(minimumTests(DEFUSE_DEMO, 'acdu'), ['A|0', 'A|1']);
+  const both = couplingCriteria(DEFUSE_DEMO, ['A|0', 'A|1']);
+  assert.deepEqual([both.acs, both.apc, both.acdu, both.apcdu], [true, false, true, false]);
+  const all = couplingCriteria(DEFUSE_DEMO, ['A|0', 'A|1', 'B', 'C']);
+  assert.deepEqual([all.apc, all.apcdu], [true, true]);
+});
+test('coupling: book demo — ACDU coincides with ACS, APCDU with APC (one variable, one def each)', () => {
+  assert.deepEqual(['acs', 'apc', 'acdu', 'apcdu'].map((c) => minimumTests(COUPLING_DEMO, c).length), [1, 3, 1, 3]);
+});
+test('coupling: APCDU need not subsume APC — a feasible class with an empty coupling set', () => {
+  const cfg = { declared: 'A', antecedent: 'm', consequent: 'n', classes: [{ name: 'A', parent: null, methods: { m: { defs: ['A.v'] }, n: { uses: ['A.v'] } } }, { name: 'B', parent: 'A', methods: { n: { uses: ['A.w'] } } }] };
+  const r = couplingCriteria(cfg, ['A']);
+  assert.deepEqual([r.apc, r.apcdu], [false, true]);
+});
+test('yoyo: SDA preset — Y::m skips W.v, so W::n uses an undefined W.v; X is fine', () => {
+  const { SDA_DEMO, SDIH_DEMO } = DEMOS2;
+  assert.deepEqual(trace(SDA_DEMO, 'Y', 'run').anomalies.map((a) => `${a.at}:${a.variable}`), ['W::n:W.v']);
+  assert.deepEqual(trace(SDA_DEMO, 'X', 'run').anomalies, []);
+  assert.deepEqual(trace(SDA_DEMO, 'W', 'run').anomalies, []);
+  const sdih = trace(SDIH_DEMO, 'Y', 'run');
+  assert.deepEqual(sdih.events[1].defs, ['Y.v']);
+  assert.deepEqual(sdih.anomalies.map((a) => `${a.at}:${a.variable}`), ['W::n:W.v']);
+});
+test('yoyo: ACB preset is a constructor preset — actual type C runs C() without anomaly', () => {
+  assert.equal(ACB_DEMO.ctor, true);
+  const c = trace(ACB_DEMO, 'C', 'C()');
+  assert.equal(c.error, undefined);
+  assert.deepEqual(c.anomalies, []);
 });
 console.log(`${n} tests passed (incl. coupling)`);
 
@@ -345,7 +382,8 @@ console.log(`${n} tests passed (incl. coupling)`);
   const { default: widgets } = await import('./index.js');
   const ctx = { peek() {}, go() {}, storage: { get() {}, set() {} }, theme: () => 'light', onThemeChange: () => () => {}, inDrawer: false };
   const cfgs = {
-    'prc-yoyo': [{}, { preset: 'acb' }, { actual: 'B' }],
+    'prc-yoyo': [{}, { preset: 'acb' }, { preset: 'acb', actual: 'C' }, { preset: 'sda', actual: 'Y' }, { preset: 'sdih' }, { actual: 'B' }],
+    'prc-coupling': [{ preset: 'defuse' }, { preset: 'defuse', tested: ['A|0', 'B'], goal: 'acdu' }, { tested: ['A', 'B', 'C'] }],
     'prc-oracle-lab': [{ scenario: 'sqrt' }, { scenario: 'sine', fixedScenario: true, count: 4 }],
     'prc-instrumenter': [{ program: 'uses' }, { program: 'cacc' }, { program: 'min', mode: 'edge' }],
     'prc-schemata': [{ tab: 'cost' }],

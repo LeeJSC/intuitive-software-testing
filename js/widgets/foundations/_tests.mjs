@@ -1,9 +1,9 @@
 // Node tests for the DOM-free logic of the foundations widgets.
 // Run: node js/widgets/foundations/_tests.mjs
 import assert from 'node:assert/strict';
-import { parse, evaluate, format, truthTable, compareExprs, variables, subexpressions } from './logic-core.js';
+import { parse, evaluate, evaluatedVars, format, truthTable, compareExprs, variables, subexpressions } from './logic-core.js';
 import { PROGRAMS, analyse, parseValue, OUTCOMES } from './fault-core.js';
-import { coverage, subsumed, choose, perm, product, pairCount, cartesian, combinations, reach, pathInfo, fsmRun, parseGrammar, expand, generate, minDepths } from './core.js';
+import { coverage, subsumed, choose, perm, product, pairCount, baseChoiceCount, cartesian, combinations, reach, pathInfo, fsmRun, parseGrammar, expand, generate, minDepths } from './core.js';
 import widgets from './index.js';
 
 let n = 0;
@@ -142,12 +142,28 @@ test('subsumption closure', () => {
   assert.deepEqual(subsumed(g, 'ADC'), []);
 });
 
+// ---------------- short-circuit (fnd-truth-table shortCircuit column; short-circuit-evaluation exercise)
+test('short-circuit evaluated variables', () => {
+  const read = (src, env) => [...evaluatedVars(parse(src), env)].sort().join(',');
+  assert.equal(read('a && b', { a: false, b: true }), 'a');
+  assert.equal(read('a && b', { a: true, b: false }), 'a,b');
+  assert.equal(read('a || b', { a: true, b: false }), 'a');
+  assert.equal(read('a ^ b', { a: true, b: true }), 'a,b');
+  // lesson exercise: (i<n && a[i]!=0) || retry  with i=0,1,2 over a={5,0}, n=2
+  const lt = [true, true, false]; const nz = [true, false, null];
+  const r = [0, 1, 2].map((i) => read('lt && nz || retry', { lt: lt[i], nz: !!nz[i], retry: false }));
+  assert.deepEqual(r, ['lt,nz', 'lt,nz,retry', 'lt,retry']);
+});
+
 // ---------------- counting
 test('counting', () => {
   assert.equal(choose(5, 2), 10); assert.equal(choose(6, 0), 1); assert.equal(choose(52, 5), 2598960);
   assert.equal(perm(5, 2), 20);
   assert.equal(product([3, 2, 2]), 12);
   assert.equal(pairCount([3, 2, 2]), 16);
+  // math-notation exercise / predict values for B = [3, 2, 4] and peek values for [2, 3, 2]
+  assert.equal(baseChoiceCount([3, 2, 4]), 7); assert.equal(pairCount([3, 2, 4]), 26); assert.equal(product([3, 2, 4]), 24);
+  assert.equal(baseChoiceCount([2, 3, 2]), 5); assert.equal(pairCount([2, 3, 2]), 16); assert.equal(product([2, 3, 2]), 12);
   assert.equal(cartesian([[1, 2], ['a', 'b', 'c']]).length, 6);
   assert.equal(combinations(['a', 'b', 'c', 'd'], 2).length, 6);
   assert.equal(cartesian([[1, 2, 3], [1, 2, 3], [1, 2, 3]], 10), null);

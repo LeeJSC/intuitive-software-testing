@@ -13,7 +13,7 @@ const table = (head, rows, caption) => (caption ? { t: 'table', head, rows, capt
 const compare = (items) => ({ t: 'compare', items });
 const steps = (items, title) => (title ? { t: 'steps', items, title } : { t: 'steps', items });
 const predict = (q, reveal) => ({ t: 'predict', q, reveal });
-const quiz = (q, choices, answer, why) => ({ t: 'quiz', q, choices, answer, why });
+const quiz = (q, choices, answer, why, whyNot) => (whyNot ? { t: 'quiz', q, choices, answer, why, whyNot } : { t: 'quiz', q, choices, answer, why });
 const exercise = (prompt, solution, hint) => (hint ? { t: 'exercise', prompt, hint, solution } : { t: 'exercise', prompt, solution });
 const widget = (type, config, caption) => (caption ? { t: 'widget', type, config, caption } : { t: 'widget', type, config });
 const raw = (html) => ({ t: 'html', html });
@@ -61,6 +61,7 @@ const inputDomain = {
       'The cinema charges a child price below 12, an adult price from 12 to 64 and a senior price from 65 on. Before reading on: how many genuinely <i>different kinds</i> of age are there, and which ages would you test?',
       'Three valid kinds (child, adult, senior) — plus at least one <i>invalid</i> kind: negative ages (and maybe absurd ones like 200). A tester who thinks in "kinds" might choose 7, 30, 80 and −1. A sharp tester also checks the edges, 11/12 and 64/65, where a <code>&lt;</code> written instead of <code>&lt;=</code> would hide. You have just partitioned an input domain and found its boundaries — the rest of this module makes both ideas precise.',
     ),
+    widget('isp-boundary-line', { variable: 'age', spec: [{ op: '>=', k: 12 }, { op: '<', k: 65 }], min: 6, max: 70, budget: 6, story: 'Adult fare: from age 12 up to and including 64. Each faulty version of the "is adult?" check is caught when one of your ages gets a different answer from the correct check.' }, 'Feel the blocks and their edges before any vocabulary: you have six ages to spend. Where do they go?'),
     hd('What counts as "input"?'),
     p('More than the parameter list. The input domain contains <i>everything that can influence what the function does</i>:'),
     list([
@@ -70,7 +71,7 @@ const inputDomain = {
       'For a whole system: user actions, settings, time, locale, network, … whatever the behaviour depends on.',
     ]),
     callout('pitfall', 'Hidden inputs', 'If you leave the state out of the model, you cannot even <i>describe</i> the test "insert a value that is already present". Forgotten inputs become untested behaviour.'),
-    def('Input domain', `The <b>input domain</b> <i>D</i> of a testable function is the set of all possible values of all of its inputs (parameters, relevant state, environment). A <b>test input</b> is one element of <i>D</i>: a tuple with one value for each input. A <b>testable function</b> is a unit of behaviour you test on its own — a method, or a use case of a larger system.`),
+    def('Input domain', `The <b>input domain</b> <i>D</i> of a testable function is the set of all possible values of all of its inputs (parameters, relevant state, environment). A <b>test input</b> is one element of <i>D</i>: a <i>tuple</i> (an ordered list — see ${c('math-notation', 'notation')}) with one value for each input. A <b>testable function</b> is a unit of behaviour you test on its own — a method, or a use case of a larger system.`),
     hd('Where input domain modeling begins'),
     steps([
       { title: '1. Find the testable functions', html: 'A one-method program has one. A Java class usually has one per public method — though the methods often share characteristics, so it pays to model the class once. A large system is sliced by use cases: an ATM\'s "withdraw cash" use case is a testable function, and the use case itself hints at useful questions ("is the card valid?", "does the request exceed the daily limit?").' },
@@ -85,6 +86,12 @@ const inputDomain = {
       ['<code>amount</code>', 'The account\'s current balance', 'Whether the account is frozen', 'The name of a local loop variable inside <code>withdraw</code>'],
       [0, 1, 2],
       'Anything that changes the behaviour is an input: the parameter, and the account\'s state (balance, frozen flag). A local variable is not an input — the caller cannot choose it; it is computed inside the method.',
+      [
+        "Missed this? <code>amount</code> is the parameter itself — the most obvious part of the input domain.",
+        "Missed this? The balance is object state: <code>withdraw</code> behaves differently when the amount exceeds it, so it is an input even though it is not a parameter.",
+        "Missed this? A frozen flag is state that changes the behaviour (refuse everything), so it belongs to the input domain.",
+        "A local loop variable is computed inside the method; no caller can choose it, so it is implementation, not input.",
+      ],
     ),
     exercise(
       'A library system has <code>boolean canBorrow(Member m, Book b)</code>. List the inputs a tester should include in its input domain. (Think beyond the two parameters.)',
@@ -130,7 +137,7 @@ const partitioning = {
     p('A shop function behaves differently for an empty cart, a normal cart and a bulk order of five or more items. Below is a first attempt at blocks for "number of items". Something is wrong with it — two things, actually.'),
     widget('isp-partition-builder', { mode: 'numeric', characteristic: 'Number of items in the cart', variable: 'n', min: -2, max: 7, allowReal: false, blocks: [{ op: '==', a: 0 }, { op: 'in', a: 1, b: 5 }, { op: '>=', a: 5 }] }, 'Fix the blocks until the verdict is green.'),
     p('Two problems: <code>n = 5</code> sits in two blocks (overlap), and negative counts sit in none (gap). You might argue "a count can\'t be negative" — but the parameter is an <code>int</code>, so a caller <i>can</i> pass −1, and what the code does then is behaviour worth testing. A clean fix: <code>n &lt; 0</code> (invalid), <code>n = 0</code>, <code>1 ≤ n ≤ 4</code>, <code>n ≥ 5</code>.'),
-    def('Partition (complete and disjoint)', `A <b>partition</b> <i>q</i> of a domain <i>D</i> is a set of <b>blocks</b> B<sub>q</sub> = {b<sub>1</sub>, …, b<sub>n</sub>} such that<br>• the blocks are <b>pairwise disjoint</b>: b<sub>i</sub> ∩ b<sub>j</sub> = ∅ for i ≠ j, and<br>• the blocks are <b>complete</b> (cover the domain): b<sub>1</sub> ∪ … ∪ b<sub>n</sub> = D.<br>Blocks are what mathematicians call <i>equivalence classes</i>: within a block, all values are treated as equivalent.`),
+    def('Partition (complete and disjoint)', `A <b>partition</b> <i>q</i> of a domain <i>D</i> is a set of <b>blocks</b> B<sub>q</sub> = {b<sub>1</sub>, …, b<sub>n</sub>} such that (∩ = "in both", ∪ = "in either", ∅ = the empty set — see ${c('math-notation', 'notation')})<br>• the blocks are <b>pairwise disjoint</b>: b<sub>i</sub> ∩ b<sub>j</sub> = ∅ for i ≠ j, and<br>• the blocks are <b>complete</b> (cover the domain): b<sub>1</sub> ∪ … ∪ b<sub>n</sub> = D.<br>Blocks are what mathematicians call <i>equivalence classes</i>: within a block, all values are treated as equivalent.`),
     hd('A classic trap: one question hiding two'),
     p('Suppose a sort routine\'s behaviour might depend on the order of its input list. A natural first try is one characteristic, "order of the list", with blocks <i>sorted ascending</i>, <i>sorted descending</i>, <i>arbitrary order</i>. Look at what happens to short lists:'),
     widget('isp-partition-builder', {
@@ -148,14 +155,21 @@ const partitioning = {
       ],
       try: 'The three blocks switched on are the "natural" first try. Find the overlaps, then switch blocks on/off until every row shows exactly one ✓.',
     }),
-    p('An empty or one-element list is sorted ascending <i>and</i> descending <i>and</i> in "arbitrary" order — it belongs to all three blocks. The root cause: two ideas (ascending? descending?) were lumped into one characteristic. The simplest repair is to split it into two characteristics, <b>"sorted ascending?" (true/false)</b> and <b>"sorted descending?" (true/false)</b>. Each is trivially a partition, and a short list is simply "true" for both.'),
+    p('An empty or one-element list is sorted ascending <i>and</i> descending <i>and</i> in "arbitrary" order — it belongs to all three blocks. The root cause: two ideas (ascending? descending?) were lumped into one characteristic. The simplest repair is to split it into two characteristics, <b>"sorted ascending?" (true/false)</b> and <b>"sorted descending?" (true/false)</b>. Each is trivially a partition, and a short list is simply "true" for both. (The pool\'s five-block answer above works too; the book prefers two true/false questions because each one stays a single idea.)'),
     callout('key', 'Why insist on "complete" and "disjoint"?', 'Not for mathematical elegance. A partition that breaks either rule usually encodes two or three rationales at once, and that confusion leaks into the tests: a gap is a region of inputs your design never tests; an overlap makes it unclear which block a test covers, so coverage counts become meaningless. Fixing the partition almost always makes the model simpler and clearer.'),
     callout('book', 'In the book', 'The book writes a partition as <i>q</i> with block set B<sub>q</sub>, and states the two rules as b<sub>i</sub> ∩ b<sub>j</sub> = ∅ and ⋃ b = D. Its example of a broken partition is "order of file F" (ascending / descending / arbitrary), repaired by splitting it into two boolean characteristics. From then on the chapter assumes every partition is complete and disjoint.'),
+    callout('aside', 'In practice today', 'Equivalence partitioning is still the everyday backbone of test design. Property-based testing tools such as Hypothesis (Python), jqwik (Java) and other QuickCheck-style libraries complement it: you describe a block as a generator ("any int from 1 to 4") and the tool tries many random values from it, then shrinks any failure to a minimal example. The partition says <i>which</i> regions matter; the tool samples inside them instead of trusting one value.'),
     quiz(
       'A thermostat reads a real temperature <i>t</i> in °C. Blocks: <code>t &lt; 0</code>, <code>0 &lt; t &lt; 30</code>, <code>t ≥ 30</code>. Which is true?',
       ['Complete and disjoint', 'Disjoint but not complete', 'Complete but not disjoint', 'Neither'],
       1,
       'No value is in two blocks, so it is disjoint. But <i>t</i> = 0 is in none of them: a gap. Exactly the kind of hole where a real fault (frost warning at exactly 0°?) can hide.',
+      [
+        "Disjoint, yes — but <i>t</i> = 0 satisfies neither <code>t &lt; 0</code> nor <code>0 &lt; t &lt; 30</code>, so it lands in no block: a gap.",
+        "",
+        "Nothing is in two blocks: <code>0 &lt; t &lt; 30</code> and <code>t ≥ 30</code> meet at 30 without sharing it. The flaw is the missing value 0, not an overlap.",
+        "Only one rule is broken: the blocks never overlap; they just miss <i>t</i> = 0.",
+      ],
     ),
     exercise(
       'A password checker uses the characteristic "kind of password" with blocks <i>contains a digit</i>, <i>contains an uppercase letter</i>, <i>only lowercase letters</i>. Give a password in two blocks and one in no block, then repair the model.',
@@ -171,7 +185,7 @@ const characteristicsBlocks = {
   module: 'isp-slicing',
   kind: 'lesson',
   hook: 'A characteristic is one question about an input ("is the list empty?"); its possible answers are the blocks. A set of such questions is your input domain model.',
-  aliases: ['characteristic', 'input domain model', 'IDM', 'input domain modeling'],
+  aliases: ['ISP characteristic', 'input domain model', 'IDM', 'input domain modeling'],
   prereqs: ['partitioning'],
   related: ['interface-based-idm', 'functionality-based-idm', 'isp-combination-explosion', 'test-requirement'],
   bookRef: 'Ch. 4 intro & §4.1, pp. 151–153',
@@ -188,7 +202,6 @@ const characteristicsBlocks = {
   body: [
     callout('intuition', 'Twenty questions', 'Describe a test input by asking questions about it: "Is the list empty?", "How often does x occur in it: never, once, more than once?", "Is the user logged in?". Each question is a <b>characteristic</b>; its possible answers are the <b>blocks</b>. Because every input gives exactly one answer to each question, the answers must be complete and disjoint — a partition.'),
     p('Characteristics can be about the parameters ("x is null"), about state ("the tree already contains x"), or about the environment ("the file is read-only"). Typical examples: <i>is the input reference null?</i>, <i>order of a file</i>, <i>minimum separation distance between two aircraft</i>, <i>number of items in a cart</i>.'),
-    def('Characteristic, block, IDM', `A <b>characteristic</b> C is a property of the program's inputs, state or environment that defines a partition of the input domain; the partition's sets are C's <b>blocks</b>. An <b>input domain model (IDM)</b> represents the input domain abstractly as a set of characteristics with their blocks, usually together with representative values for each block and constraints between blocks.`),
     hd('An IDM in one table'),
     p('A web shop has <code>checkout(cart, user, coupon)</code>. Here is a small IDM for it:'),
     table(['Characteristic', 'b1', 'b2', 'b3', 'b4'], [
@@ -201,7 +214,9 @@ const characteristicsBlocks = {
       'How many different abstract tests (block combinations) does the checkout IDM allow? What happens if you add a fourth characteristic, "payment method", with 3 blocks?',
       `3 × 2 × 4 = <b>24</b> combinations. With "payment method" it becomes 24 × 3 = <b>72</b>. Each new characteristic with <i>n</i> blocks multiplies the total by <i>n</i> (the ${c('counting-combinations', 'multiplication principle')}). With a dozen characteristics, testing every combination is hopeless — which is why ISP comes with ${c('isp-combination-explosion', 'combination criteria')}.`,
     ),
+    def('Characteristic, block, IDM', `A <b>characteristic</b> C is a property of the program's inputs, state or environment that defines a partition of the input domain; the partition's sets are C's <b>blocks</b>. An <b>input domain model (IDM)</b> represents the input domain abstractly as a set of characteristics with their blocks, usually together with representative values for each block and constraints between blocks.`),
     callout('key', 'Many questions, few answers', 'Prefer many characteristics with few blocks each over a few characteristics with many blocks. Small partitions (especially true/false ones) are far more likely to be complete and disjoint, and each one stays a single clear question.'),
+    p('Give the same function to two testers and you will rarely get the same IDM back: creativity and experience shape which questions each one asks. That variance is the reason for the structured steps in the next module — sources of characteristics, strategies for blocks, and a final check — which make good models more likely whoever builds them.'),
     callout('pitfall', 'A characteristic that asks two questions', '"List size: small / large / sorted" mixes size and order — a small sorted list fits two blocks. Split it.'),
     callout('aside', 'Where this comes from', 'Describing inputs by characteristics and blocks goes back to the <i>category-partition method</i> (Ostrand and Balcer, 1988). <i>Classification trees</i> (Grochtmann and colleagues, 1993) draw the same information as a tree: characteristics as inner nodes, blocks as leaves.'),
     callout('book', 'In the book', 'The book speaks of "characteristic", "partition <i>q</i>", "block b<sub>i</sub>" and "input domain model (IDM)". It names the IDM-building step the key creative engineering step, and points out that one more characteristic with n blocks multiplies the number of combinations by n.'),
@@ -210,6 +225,17 @@ const characteristicsBlocks = {
       ['"list is empty": true / false', '"occurrences of x in the list": 0 / 1 / more than 1', '"list size": small / large / sorted', '"x is null": true / false'],
       2,
       'It mixes two questions (size and order); a small sorted list is in two blocks, so the blocks are not disjoint.',
+      [
+        "A yes/no question: every list is either empty or not, so true/false is complete and disjoint.",
+        "Every list contains x zero times, once, or more than once — exactly one of the three. A proper partition.",
+        "",
+        "A reference is either null or not; a boolean characteristic is always a partition.",
+      ],
+    ),
+    exercise(
+      'Write a small IDM (three characteristics, with blocks) for <code>String formatDate(Date d, Locale loc, boolean shortForm)</code>, then count its block combinations.',
+      'One reasonable model: "d": null | ordinary date | 29 February | far past (year 1) — 4 blocks; "loc": null | English (US) | German | Japanese — 4 blocks; "shortForm": true | false — 2 blocks. Combinations: 4 × 4 × 2 = <b>32</b>. Your blocks may differ; check that each characteristic asks one question and that its blocks are complete and disjoint (e.g. "ordinary date" must exclude 29 February and the far past).',
+      'One question per characteristic; remember null for each reference parameter.',
     ),
   ],
 };
@@ -247,22 +273,33 @@ const interfaceIdm = {
       ['<code>list</code>', 'list is empty', 'true | false'],
       ['<code>x</code>', 'x is null', 'true | false'],
     ], 'An interface-based IDM for indexOf: each characteristic looks at one parameter only.'),
+    predict(
+      'Name a bug in <code>indexOf</code> that <i>no</i> test from the interface-based IDM above is forced to find.',
+      `Anything that depends on the <i>relationship</i> between <code>x</code> and <code>list</code>: for example a version that returns the <i>last</i> occurrence instead of the first. The interface model never asks "how often does x occur?", so its tests may all have x occurring once. That question belongs to the ${c('functionality-based-idm', 'functionality-based')} view — next lesson.`,
+    ),
     p('For the book\'s triangle program, which takes three <code>int</code> side lengths, the same recipe gives "relation of Side 1 to 0" (greater, equal, less), and identical characteristics for Side 2 and Side 3 — the three parameters have the same type, so they get the same questions.'),
     compare([
       { title: 'Strengths', html: '• Characteristics are easy to find — almost a mechanical translation of the signature.<br>• Each characteristic touches one parameter, so turning an abstract test into real argument values is trivial.<br>• Needs no specification at all.' },
       { title: 'Weaknesses', html: '• Knowledge that is not visible in the types never enters the model, so the IDM may be incomplete.<br>• Behaviour that depends on <i>combinations</i> of parameters (does x occur in list? do the sides form a triangle?) cannot be expressed, because each parameter is analysed alone.' },
     ]),
     callout('book', 'In the book', 'The book calls the approach "almost mechanical to follow, but the resulting tests are surprisingly good" (§4.1.1). Its interface-based characteristics for <code>findElement(list, element)</code> are "list is null" and "list is empty".'),
-    predict(
-      'Name a bug in <code>indexOf</code> that <i>no</i> test from the interface-based IDM above is forced to find.',
-      `Anything that depends on the <i>relationship</i> between <code>x</code> and <code>list</code>: for example a version that returns the <i>last</i> occurrence instead of the first. The interface model never asks "how often does x occur?", so its tests may all have x occurring once. That question belongs to the ${c('functionality-based-idm', 'functionality-based')} view — next lesson.`,
-    ),
     callout('pitfall', 'Same type, same blindness', 'Three ints get three identical "relation to zero" characteristics, and none of them knows that together they are supposed to form a triangle.'),
     quiz(
       'Which characteristic is interface-based for <code>transfer(Account from, Account to, int amount)</code>?',
       ['amount compared to the balance of <code>from</code>', '<code>from</code> and <code>to</code> are the same account', '<code>amount</code> relation to 0', 'the transfer empties the source account'],
       2,
       'Only "amount relation to 0" looks at a single parameter through its type. The others relate several inputs or the intended behaviour, so they are functionality-based.',
+      [
+        "Comparing amount with the balance of <code>from</code> relates two inputs (a parameter and object state) — functionality-based.",
+        "Whether <code>from</code> and <code>to</code> are the same object is a relationship between two parameters (aliasing); interface-based characteristics look at one parameter alone.",
+        "",
+        "\"Empties the source account\" describes the intended outcome — knowledge from the specification, so functionality-based.",
+      ],
+    ),
+    exercise(
+      'Build an interface-based IDM for <code>String repeat(String s, int n)</code> (returns <code>s</code> repeated <code>n</code> times). How many block combinations are there, and are they all possible?',
+      '"s is null": true | false; "s is empty": true | false; "n relation to 0": &lt; 0 | = 0 | &gt; 0. That is 2 × 2 × 3 = 12 combinations, but a null string cannot also be empty, so the 3 combinations with (null = true, empty = true) are impossible: 9 remain. You have just met your first <a data-c="isp-constraints">constraint</a> between blocks.',
+      'One or two type-level questions per parameter. Then look for a pair of answers that cannot both be true.',
     ),
   ],
 };
@@ -308,6 +345,12 @@ const functionalityIdm = {
       ['amount relation to 0', '<code>from</code> is null', 'amount compared to the source balance: less / equal / greater', '<code>to</code> is null'],
       2,
       'It relates two inputs (amount and the state of <code>from</code>) and is motivated by what a transfer must do — refuse overdrafts, allow exactly emptying the account.',
+      [
+        "\"Relation to 0\" follows from the type of <code>amount</code> alone — interface-based.",
+        "A null check comes from the parameter's type (a reference) — interface-based.",
+        "",
+        "Like \"from is null\": a type-level question about one parameter — interface-based.",
+      ],
     ),
     exercise(
       'Write one interface-based and one functionality-based characteristic (with blocks and values) for <code>boolean isLeapYear(int year)</code>.',
@@ -343,6 +386,10 @@ const identifyingCharacteristics = {
       '<b>Relationships between inputs.</b> What if two object parameters <code>x</code> and <code>y</code> refer to the <i>same</i> object (aliasing)? To logically equal objects? Is one list a prefix of the other?',
       '<b>Missing factors.</b> Something that affects the execution but has no parameter: the clock, the locale, a configuration file, another thread. Give it a characteristic anyway.',
     ], true),
+    predict(
+      'For <code>copyRange(int[] src, int[] dst, int n)</code>, what characteristic does the "relationships between inputs" question suggest?',
+      '"src and dst are the same array" (aliasing): true / false — and, if you want to go further, "the copied regions overlap". Copy routines that work perfectly on separate arrays often corrupt data when copying within one array.',
+    ),
     hd('Worked example'),
     code('java', `void transfer(Account from, Account to, int amount)
 // Moves amount from 'from' to 'to'.
@@ -352,19 +399,16 @@ const identifyingCharacteristics = {
       ['precondition', 'amount relation to 0', '&lt; 0 | = 0 | &gt; 0'],
       ['precondition', 'amount vs. balance of from', 'less | equal | greater'],
       ['relationship (aliasing)', 'from and to are the same object', 'true | false'],
-      ['postcondition', 'source balance afterwards', 'positive | zero | unchanged (rejected)'],
+      ['postcondition', 'outcome the input should cause', 'succeeds, leaving a positive balance | succeeds, leaving exactly 0 (amount = balance) | rejected'],
       ['missing factor', 'account frozen', 'true | false'],
     ]),
-    predict(
-      'For <code>copyRange(int[] src, int[] dst, int n)</code>, what characteristic does the "relationships between inputs" question suggest?',
-      '"src and dst are the same array" (aliasing): true / false — and, if you want to go further, "the copied regions overlap". Copy routines that work perfectly on separate arrays often corrupt data when copying within one array.',
-    ),
+    p('Notice how the postcondition row is phrased: not "the balance afterwards" (an output, which a tester cannot choose) but "the outcome this <i>input</i> should cause". Postcondition blocks are always expressed back over the inputs, so that each block tells you which inputs to pick.'),
     callout('key', 'Rules of thumb', `• Many characteristics with few blocks beat few characteristics with many blocks — small partitions are much more likely to be ${c('partitioning', 'complete and disjoint')}.<br>• Use specifications and other documentation rather than the code: the tester should think about the <i>problem</i>, not the implementation. (Sometimes the code is all you have — then use it, carefully.)<br>• The more meaning you put into characteristics, the better the tests tend to be.`),
     callout('pitfall', 'Copying the code\'s if-statements', 'Turning every <code>if</code> in the code into a characteristic quietly converts ISP into a weak form of white-box testing — and inherits the code\'s blind spots. If the programmer forgot a case, a model built from the code forgets it too.'),
     callout('book', 'In the book', '§4.1.3 lists preconditions, postconditions, relationships between variables (aliasing, logically equal objects) and missing factors, recommends many characteristics with few blocks, and recommends specifications over code. Its example contrasts interface-based and functionality-based characteristics for <code>findElement</code>.'),
     exercise(
       'List characteristics (with blocks) for <code>calendar.addEvent(Event e)</code>, which adds an event unless it clashes with an existing one. Use at least three of the four sources.',
-      'Precondition: "e is null" (T/F); "e lies in the past" (T/F). Relationship with state: "overlap with existing events": none / partial overlap / exactly the same time slot / e contains another event. Postcondition: "calendar size afterwards": grows by one / unchanged. State: "calendar is empty" (T/F). Missing factor: "time zone of e differs from the calendar\'s" (T/F) — easy to forget, a classic source of real bugs.',
+      'Precondition: "e is null" (T/F); "e lies in the past" (T/F). Relationship with state: "overlap with existing events": none / partial overlap / exactly the same time slot / e contains another event / e lies inside another event (if e can clash with several events, add "number of clashing events: 0 / 1 / more than 1" rather than overloading this one). Postcondition, expressed over the inputs: "outcome this event should cause": added / refused. State: "calendar is empty" (T/F). Missing factor: "time zone of e differs from the calendar\'s" (T/F) — easy to forget, a classic source of real bugs.',
     ),
   ],
 };
@@ -375,7 +419,7 @@ const choosingBlocksValues = {
   module: 'isp-modeling',
   kind: 'lesson',
   hook: 'Blocks decide what counts as "different"; values make it concrete. Include valid, invalid, special and boundary values — and stay complete and disjoint.',
-  aliases: ['choosing blocks', 'representative values', 'special values', 'invalid values', 'valid values'],
+  aliases: ['choosing blocks', 'representative value of a block', 'special-value block', 'invalid-value block', 'valid-value block'],
   prereqs: ['characteristics-blocks'],
   related: ['boundary-values', 'isp-triangle-example', 'partitioning'],
   bookRef: '§4.1.4, pp. 156–157 (Tables 4.1–4.3)',
@@ -391,6 +435,10 @@ const choosingBlocksValues = {
   ],
   body: [
     callout('intuition', 'A tuning knob', 'Blocks are where you decide how fine-grained "different" is. Split a block and you get more tests, more cost and perhaps more faults found; merge blocks and you save effort but may miss something. ISP lets you turn this knob explicitly instead of by accident.'),
+    predict(
+      'A method takes <code>int count</code>, and its specification says nothing special about any particular count. Which values would you still want to test, and why?',
+      'Zero, one and minus one (the classic special values for an <code>int</code>), plus the extremes <code>Integer.MAX_VALUE</code> and <code>Integer.MIN_VALUE</code>, where arithmetic overflows. Code is full of loops, divisions and array sizes that behave differently there even when the specification is silent. Below, "special values" is one of the strategies.',
+    ),
     hd('Strategies for blocks and values'),
     table(['Strategy', 'What it means'], [
       ['Valid values', 'Include at least one block of ordinary, valid values.'],
@@ -419,7 +467,13 @@ const choosingBlocksValues = {
       'A booking form accepts 1 to 8 seats. Which block set for "seats requested" (an <code>int</code>) is the best start?',
       ['1–8', '&lt; 1 | 1–8 | &gt; 8', '&lt; 0 | 1–8 | &gt; 8', '1 | 2–7 | 8'],
       1,
-      'It is complete and disjoint over all ints and contains both invalid regions. Option 3 forgets 0 (a gap); options 1 and 4 have no invalid blocks at all (and are not complete over ints). Inside 1–8 you might later sub-partition (1, 2–7, 8) to put the boundaries into focus.',
+      'It is complete and disjoint over all ints and contains both invalid regions. Choice C forgets 0 (a gap); choices A and D have no invalid blocks at all (and are not complete over ints). Inside 1–8 you might later sub-partition (1, 2–7, 8) to put the boundaries into focus.',
+      [
+        "One block has no invalid values and is not complete over ints: 0, −3 and 9 belong nowhere.",
+        "",
+        "\"&lt; 0\" leaves 0 out: 0 is in no block, a gap exactly where an off-by-one would hide.",
+        "Splitting 1–8 is useful later, but this set ignores every invalid count (0, negatives, 9 and up), so it is not complete over ints.",
+      ],
     ),
     exercise(
       'Choose blocks and values for <code>int percentage(int part, int whole)</code>, which returns <code>100 * part / whole</code> and throws if <code>whole</code> is 0.',
@@ -462,13 +516,19 @@ if (total >= 50) shipping = 0;`),
     widget('isp-boundary-line', { variable: 'age', spec: [{ op: '>=', k: 18 }, { op: '<', k: 65 }], min: 14, max: 69, budget: 6, story: 'Adult fare: from 18 up to (but not including) 65.' }, 'A range has two edges. Six values are enough — where do they go?'),
     callout('key', 'Blocks and boundaries go together', 'Every edge between two blocks is a candidate place for a test value. When you choose the representative value for a block, choosing it <i>at the edge</i> often costs nothing extra and buys off-by-one detection.'),
     callout('pitfall', 'Two limits of the idea', `• Boundaries need an order. For a characteristic like "payment method: card / voucher / invoice" there is no edge; think of ${c('choosing-blocks-values', 'special values')} instead.<br>• Some "faults" are not faults: on integers <code>x &gt;= 50</code> and <code>x &gt; 49</code> are the same program. No test can tell them apart — such versions are ${c('equivalent-mutants', 'equivalent')}, and the widget leaves them out.`),
-    callout('aside', 'A preview of mutation testing', `The faulty versions in the widget are exactly what ${c('mutation-intuition', 'mutation testing')} calls relational-operator mutants. Boundary value analysis is a hand-made way of killing them.`),
+    callout('aside', 'In practice today', `The faulty versions in the widget are what ${c('mutation-intuition', 'mutation testing')} calls relational-operator and constant mutants. Mutation tools such as PIT (Java) and Stryker (JavaScript, C#) generate them automatically for real code and report which ones your test suite fails to kill — a mechanical check of whether your boundary values are sharp enough. Boundary value analysis is the hand-made way of killing them in advance.`),
     callout('book', 'In the book', 'Among the strategies of §4.1.4: values at or close to boundaries often cause problems. The bibliographic notes (§4.4) list boundary value analysis, with equivalence partitioning, category partition and domain testing, as members of the partition-testing family.'),
     quiz(
       'The code is <code>if (x &lt; 10)</code> on integers. Which three values form the classic boundary set?',
       ['0, 10, 20', '9, 10, 11', '10 only', '−10, 0, 10'],
       1,
       '9, 10, 11: the edge value and its two neighbours. The value 10 alone catches <code>x &lt;= 10</code> and <code>x == 10</code>, but misses <code>x &lt; 9</code> (wrong only at 9) and <code>x != 10</code> (wrong only above 10).',
+      [
+        "0 and 20 sit deep inside their blocks; only 10 is at the edge, so faults like <code>x &lt; 9</code> or <code>x != 10</code> slip through.",
+        "",
+        "One value cannot separate every faulty version: 10 alone misses <code>x &lt; 9</code> (wrong only at 9) and <code>x != 10</code> (wrong only above 10).",
+        "−10 and 0 are far from the edge at 10; they test the same block twice and skip the neighbours 9 and 11.",
+      ],
     ),
     exercise(
       '<code>isTeen(age)</code> should be true exactly for 13 ≤ age ≤ 19. List the boundary values. Which value catches <code>age &gt; 13</code> written for the lower condition, and which catches <code>age &lt; 19</code> written for the upper one?',
@@ -483,7 +543,7 @@ const triangleExample = {
   module: 'isp-modeling',
   kind: 'lesson',
   hook: 'The book\'s classic: three ints that are really a triangle. Watch a natural partition fail (every equilateral triangle is isosceles) and get repaired.',
-  aliases: ['TriTyp', 'triangle classification', 'geometric classification'],
+  aliases: ['triangle classification', 'geometric classification'],
   prereqs: ['choosing-blocks-values', 'functionality-based-idm'],
   related: ['isp-constraints', 'partitioning', 'base-choice-coverage'],
   bookRef: '§4.1.4, pp. 157–158 (Tables 4.4–4.6)',
@@ -548,11 +608,12 @@ const multipleIdms = {
   bookRef: '§4.1.5, p. 158',
   takeaways: [
     'Several small IDMs can be easier to build and reason about than one big one (divide and conquer).',
-    'Separate IDMs can be covered at different strengths: e.g. a valid-value IDM with pair-wise coverage, an invalid-value IDM with each-choice coverage.',
+    'Separate IDMs can be covered at different strengths: e.g. a valid-value IDM with pair-wise coverage, an invalid-value IDM covered one invalid value at a time.',
+    'One invalid value per test comes from <b>base choice over a valid base</b>, not from each choice: ECC alone may put several invalid values into one test, where the first one masks the rest.',
     'IDMs may overlap as long as the resulting tests make sense, but overlapping models tend to need more constraints.',
   ],
   peek: [
-    p('For complex functions, use <b>several small IDMs</b> instead of one large one. Typical split: a <i>valid-value</i> IDM tested with a strong criterion and an <i>invalid-value</i> IDM (error handling) tested with a weaker one. IDMs may overlap; then expect more constraints.'),
+    p('For complex functions, use <b>several small IDMs</b> instead of one large one. Typical split: a <i>valid-value</i> IDM tested with a strong criterion and an <i>invalid-value</i> IDM (error handling) tested lightly — one invalid value per test, which base choice over a <i>valid</i> base test gives you. IDMs may overlap; then expect more constraints.'),
   ],
   body: [
     callout('analogy', 'Maps at different scales', 'A city has a street map, a subway map and a cycling map. None of them shows everything; each is simpler and better for its purpose than one map with all of it.'),
@@ -560,9 +621,13 @@ const multipleIdms = {
     hd('Example: a registration form'),
     table(['IDM', 'Characteristics (blocks)', 'Criterion'], [
       ['Valid inputs', 'username length (min, typical, max) · password strength (just acceptable, strong) · age (18, typical, 120) · newsletter (yes, no)', `${c('pair-wise-coverage', 'pair-wise')}: interactions matter here`],
-      ['Invalid inputs', 'username (empty, too long, taken) · password (too short, no digit) · age (17, negative) · email (malformed)', `${c('each-choice-coverage', 'each choice')}: one invalid field per test`],
+      ['Invalid inputs', 'username (empty, too long, taken) · password (too short, no digit) · age (17, negative) · email (malformed) — plus one <b>valid</b> block per characteristic to serve as the base', `${c('base-choice-coverage', 'base choice')} with the all-valid base: exactly one invalid field per test`],
     ], 'register(username, password, email, age) modelled twice.'),
-    callout('key', 'One invalid value per test', `Error handling usually stops at the first problem it detects, so a test with two invalid values only exercises one of them — the other is masked. That is why invalid-value IDMs are typically covered "one invalid value at a time", a pattern that ${c('base-choice-coverage', 'base choice coverage')} gives you naturally.`),
+    callout('key', 'One invalid value per test', `Error handling usually stops at the first problem it detects, so a test with two invalid values only exercises one of them — the other is masked. That is why invalid-value IDMs are covered "one invalid value at a time". The criterion that delivers this is ${c('base-choice-coverage', 'base choice coverage')} with a <b>valid</b> base test: every variation swaps in exactly one invalid block. ${c('each-choice-coverage', 'Each choice')} does <i>not</i> — it only asks that every block appear somewhere, and would happily put all four invalid values into one test.`),
+    predict(
+      'Suppose you apply <b>each choice</b> to the invalid-value IDM <i>exactly as tabulated</i> (no valid blocks). How many invalid values does each test contain?',
+      'Four — every one of them. A test takes one block from <i>every</i> characteristic, and every block here is invalid, so each ECC test looks like (empty, too short, 17, malformed). Only the username check ever runs; the other three are masked. Even after adding valid blocks, ECC still allows tests with 2, 3 or 4 invalid values, because it says nothing about <i>how</i> blocks are combined. Base choice with an all-valid base (taken, say, from the valid IDM) gives 1 + 3 + 2 + 2 + 1 = 9 tests: the base plus 8 tests with exactly one invalid field each.',
+    ),
     p(`Overlapping IDMs are allowed when the tests they produce make sense. But the more the models overlap, the more ${c('isp-constraints', 'constraints')} you will need to keep them consistent. When you ${c('checking-idm', 'check')} completeness, check it relative to the part of the domain each IDM is meant to cover.`),
     callout('book', 'In the book', '§4.1.5: several small IDMs allow divide-and-conquer and varying levels of coverage; the book\'s example is a valid-value IDM with higher coverage and an invalid-value IDM with lower coverage.'),
     quiz(
@@ -570,6 +635,29 @@ const multipleIdms = {
       ['Invalid inputs never reveal faults', 'Combining several invalid values in one test mostly wastes tests, since the first error masks the rest', 'Weaker criteria find more faults', 'Invalid inputs cannot be combined at all'],
       1,
       'Error handling is mostly about each invalid value on its own. Combining them blindly (e.g. pair-wise) generates many tests in which all but one invalid value never gets checked.',
+      [
+        "Invalid inputs reveal plenty of faults — missing checks, wrong messages. They need care, just not combinations.",
+        "",
+        "A weaker criterion requires fewer tests; on the same model it never finds more faults than a stronger one. The reason is cost.",
+        "They can be combined — it just wastes tests, because the first error detected masks the others.",
+      ],
+    ),
+    quiz(
+      'The invalid-value IDM has 4 characteristics, every block invalid. You need each invalid value checked <i>on its own</i>. Which approach guarantees that?',
+      ['Each choice coverage on the IDM as it is', 'Pair-wise coverage on the IDM as it is', 'Add a valid block to each characteristic and use base choice with the all-valid base test', 'Each choice coverage after adding a valid block to each characteristic'],
+      2,
+      'Only base choice over a valid base varies one characteristic at a time, so every non-base test holds exactly one invalid value. With no valid blocks, every test from any criterion contains four invalid values.',
+      [
+        "With every block invalid, every ECC test holds four invalid values; only the first one checked is exercised.",
+        "Pair-wise deliberately combines blocks, so every test still holds four invalid values — maximum masking.",
+        "",
+        "Valid blocks help, but ECC still says nothing about how blocks are combined: the lab's ECC set then contains tests with 4, 3 and 2 invalid values.",
+      ],
+    ),
+    exercise(
+      'Write the base choice tests for the invalid-value IDM, using the valid base test (<code>"alice"</code>, <code>"Secr3tpw"</code>, 30, <code>"a@b.org"</code>) — username, password, age, email. Give each test\'s expected result.',
+      'Base: ("alice", "Secr3tpw", 30, "a@b.org") → registered. Username: ("", …) → "username required"; (a 40-character name, …) → "username too long"; ("bob", …) with bob already registered → "username taken". Password: ("alice", "S3c", …) → "password too short"; ("alice", "Secretpw", …) → "password needs a digit". Age: (…, 17, …) → "must be 18"; (…, −5, …) → "invalid age". Email: (…, "a@@b") → "invalid email". 1 + 3 + 2 + 2 + 1 = <b>9 tests</b>, each non-base test with exactly one invalid field, so each error message is checked on its own.',
+      'Start from the all-valid base and change one field at a time to each of its invalid blocks.',
     ),
   ],
 };
@@ -620,7 +708,7 @@ const checkingIdm = {
     }),
     hd('The checklist'),
     list([
-      '<b>Nothing missing?</b> Walk through the specification sentence by sentence. Every behaviour (every outcome, every exception, every special case) should be reflected in some characteristic. This is necessarily informal — it is a review, not a computation.',
+      '<b>Nothing missing?</b> Walk through the specification sentence by sentence. Every behaviour (every outcome, every exception, every special case) should be reflected in some characteristic. This is necessarily informal — it is a review, not a computation. It is not a formality either: Chen and colleagues, who studied testers building such models, found the same kinds of modelling mistakes made again and again.',
       '<b>Each characteristic complete?</b> Do its blocks cover the whole domain of that characteristic?',
       '<b>Each characteristic disjoint?</b> Does selecting one block really exclude all the others?',
       `<b>Several IDMs?</b> Then check completeness relative to the slice of the domain each IDM is meant to model (see ${c('multiple-idms', 'multiple IDMs')}).`,
@@ -658,18 +746,20 @@ const combinationProblem = {
     p('With several characteristics, every test chooses one block from each. Testing all combinations is the product of the block counts and quickly becomes impractical. ISP\'s <b>combination strategies</b> — ACoC, ECC, PWC, TWC, BCC, MBCC — are coverage criteria that select which combinations to test.'),
   ],
   body: [
-    callout('analogy', 'The food critic\'s problem', 'A restaurant offers 3 starters, 5 mains and 4 desserts: 3 × 5 × 4 = 60 different dinners. A critic cannot eat 60 dinners. Sensible plans: "taste every dish at least once" (5 dinners), "make sure every two dishes have appeared together on some plate" (more dinners), or "order the house menu, then swap one course at a time". Those three plans are, almost exactly, Each Choice, Pair-Wise and Base Choice coverage.'),
+    callout('analogy', 'The food critic\'s problem', 'A restaurant offers 3 starters, 5 mains and 4 desserts: 3 × 5 × 4 = 60 different dinners. A critic cannot eat 60 dinners. Sensible plans: "taste every dish at least once" (5 dinners), "make sure every starter–main, main–dessert and starter–dessert pairing has been eaten in some dinner" (more dinners), or "order the house menu, then swap one course at a time". Those three plans are, almost exactly, Each Choice, Pair-Wise and Base Choice coverage.'),
     p(`The partition assumption says any value of a block is as good as any other, so we only need one value per block. What remains open is <b>which combinations of blocks</b> to put together into tests. Should we test "block 1 of the first characteristic with block 3 of the second"? Each answer to that question is a ${c('coverage-criterion', 'coverage criterion')} whose ${c('test-requirement', 'test requirements')} are blocks, pairs of blocks, or whole combinations.`),
     p('Try it on a realistic model: five characteristics of a web shop checkout (3, 4, 3, 3 and 3 blocks; Safari only runs on macOS). All combinations give 324 tests, 270 of them feasible. Click through the criteria and watch the count.'),
     widget('isp-combinator', { preset: 'web', criterion: 'ACoC', heatmap: false, editable: false, show: { constraints: false } }, 'Each button is a different combination strategy over the same IDM.'),
-    table(['Criterion', 'Idea in one line', 'Size'], [
-      [c('all-combinations-coverage', 'ACoC'), 'every combination of blocks', '∏ B<sub>i</sub>'],
-      [c('each-choice-coverage', 'ECC'), 'every block at least once', 'at least max B<sub>i</sub>'],
-      [c('pair-wise-coverage', 'PWC'), 'every pair of blocks (from two characteristics) together in some test', 'at least the product of the two largest B<sub>i</sub>'],
-      [c('t-wise-coverage', 'TWC'), 'every t-tuple of blocks together in some test', 'at least the product of the t largest B<sub>i</sub>'],
-      [c('base-choice-coverage', 'BCC'), 'a base test, then vary one characteristic at a time', '1 + Σ (B<sub>i</sub> − 1)'],
-      [c('multiple-base-choice-coverage', 'MBCC'), 'several base tests, each varied one characteristic at a time', 'at most M + Σ M(B<sub>i</sub> − m<sub>i</sub>)'],
+    p(`Reading the formulas below: there are Q characteristics and characteristic i has B<sub>i</sub> blocks. <b>Σ</b> means "add up over all characteristics i", <b>∏</b> means "multiply them all", <b>max</b> means "the largest" — so for block counts 2, 3, 2: Σ B<sub>i</sub> = 7, ∏ B<sub>i</sub> = 12, max B<sub>i</sub> = 3 (see ${c('math-notation', 'notation')} and ${c('counting-combinations', 'counting')}).`),
+    table(['Criterion', 'Idea in one line', 'Its test requirements are…', 'Size'], [
+      [c('all-combinations-coverage', 'ACoC'), 'every combination of blocks', 'each combination (∏ B<sub>i</sub> of them)', '∏ B<sub>i</sub>'],
+      [c('each-choice-coverage', 'ECC'), 'every block at least once', 'each block (Σ B<sub>i</sub> of them)', 'at least max B<sub>i</sub>'],
+      [c('pair-wise-coverage', 'PWC'), 'every pair of blocks (from two characteristics) together in some test', 'each pair of blocks from two different characteristics (Σ<sub>i&lt;j</sub> B<sub>i</sub>·B<sub>j</sub>)', 'at least the product of the two largest B<sub>i</sub>'],
+      [c('t-wise-coverage', 'TWC'), 'every t-tuple of blocks together in some test', 'each t-tuple of blocks from t different characteristics', 'at least the product of the t largest B<sub>i</sub>'],
+      [c('base-choice-coverage', 'BCC'), 'a base test, then vary one characteristic at a time', 'the base test and each one-change variation of it (1 + Σ (B<sub>i</sub> − 1))', '1 + Σ (B<sub>i</sub> − 1)'],
+      [c('multiple-base-choice-coverage', 'MBCC'), 'several base tests, each varied one characteristic at a time', 'each base test and each one-change variation of each', 'at most M + Σ M(B<sub>i</sub> − m<sub>i</sub>)'],
     ], 'Q characteristics; characteristic i has B<sub>i</sub> blocks.'),
+    p('Notice the two different kinds of requirement. For the blind criteria a requirement is a <i>piece</i> of a test (a block, a pair, a tuple), and one test can meet many of them at once — that is why their test counts are far below their requirement counts. For BCC and MBCC each requirement is a <i>whole test</i>, so the count of requirements is the count of tests.'),
     callout('key', 'Two families', 'ECC, PWC, TWC and ACoC combine blocks "blindly", only caring <i>that</i> certain combinations appear. BCC and MBCC bring in a small but crucial piece of domain knowledge: which block is the most important, "normal" one.'),
     callout('book', 'In the book', `§4.2 poses the question "how should we consider multiple partitions at the same time?" and compares it to ${c('combinatorial-coverage', 'Combinatorial Coverage')} in logic testing: all combinations is impractical beyond two or three partitions. The book illustrates every criterion with the abstract model [A, B] × [1, 2, 3] × [x, y] and with TriTyp's four-block partition (Tables 4.2–4.3).`),
     quiz(
@@ -677,6 +767,24 @@ const combinationProblem = {
       ['15', '125', '243', '3⁵ − 5'],
       2,
       '3 × 3 × 3 × 3 × 3 = 3⁵ = 243. Each characteristic multiplies the count by its number of blocks.',
+      [
+        "15 adds (5 × 3 = number of blocks); combinations multiply — each characteristic multiplies the count by 3.",
+        "125 = 5³ swaps base and exponent: 5 characteristics with 3 choices each give 3⁵.",
+        "",
+        "Nothing is subtracted: every one of the 3⁵ combinations counts.",
+      ],
+    ),
+    quiz(
+      'Base choice coverage on three characteristics with 3, 2 and 4 blocks. How many test requirements are there?',
+      ['7', '9', '24', '26'],
+      0,
+      'The base test plus every one-change variation: 1 + (3 − 1) + (2 − 1) + (4 − 1) = 1 + 2 + 1 + 3 = 7. For BCC each requirement is a whole test.',
+      ['', '9 is Σ B<sub>i</sub>, the number of blocks — those are ECC\'s requirements. BCC does not count the base blocks again: each characteristic adds only its non-base blocks.', '24 is ∏ B<sub>i</sub>, every combination — ACoC\'s requirements.', '26 is the number of pairs, Σ<sub>i&lt;j</sub> B<sub>i</sub>·B<sub>j</sub> = 6 + 12 + 8 — PWC\'s requirements.'],
+    ),
+    exercise(
+      'An IDM has three characteristics with 2, 3 and 3 blocks. How many test requirements do ECC, PWC, BCC and ACoC each have?',
+      'ECC: one per block, 2 + 3 + 3 = <b>8</b>. PWC: one per pair of blocks from two characteristics, 2·3 + 2·3 + 3·3 = 6 + 6 + 9 = <b>21</b>. BCC: the base test plus variations, 1 + 1 + 2 + 2 = <b>6</b>. ACoC: every combination, 2 · 3 · 3 = <b>18</b>. Note that PWC has more requirements than ACoC has tests here — yet PWC needs only about 9 tests, because each test meets three pairs at once.',
+      'Use the "test requirements are…" column of the table.',
     ),
   ],
 };
@@ -701,7 +809,7 @@ const acoc = {
   ],
   body: [
     callout('intuition', 'The odometer', 'Picture a car odometer with one wheel per characteristic, each wheel showing that characteristic\'s blocks. ACoC turns the wheels through every position.'),
-    def('All Combinations Coverage (ACoC)', 'All combinations of blocks from all characteristics must be used. With Q characteristics and B<sub>i</sub> blocks in characteristic i, a test set satisfying ACoC has a test for each of the B<sub>1</sub> × B<sub>2</sub> × … × B<sub>Q</sub> combinations.'),
+    def('All Combinations Coverage (ACoC)', `Every combination of blocks — one block from each characteristic — must appear in a test. With Q characteristics and B<sub>i</sub> blocks in characteristic i, that is B<sub>1</sub> × B<sub>2</sub> × … × B<sub>Q</sub> tests, written ∏ B<sub>i</sub> (see ${c('math-notation', 'notation')}).`),
     p('For the abstract model with characteristics P = [A, B], Q = [1, 2, 3] and R = [x, y], ACoC needs 2 × 3 × 2 = 12 tests: (A,1,x), (A,1,y), (A,2,x), … , (B,3,y).'),
     widget('isp-combinator', { preset: 'abc', criterion: 'ACoC', criteria: ['ACoC', 'ECC', 'PWC'], show: { constraints: false } }, 'Open the pair-coverage heatmap: how many times is each pair covered?'),
     predict(
@@ -716,6 +824,12 @@ const acoc = {
       ['14', '24', '120', '5⁴ = 625'],
       2,
       '2 × 3 × 4 × 5 = 120: the product of the block counts.',
+      [
+        "14 is the sum of the block counts — the number of blocks (ECC's requirements), not of combinations.",
+        "24 = 2 × 3 × 4 leaves out the fourth characteristic; every characteristic multiplies the count.",
+        "",
+        "(max B<sub>i</sub>)<sup>Q</sup> would be right only if every characteristic had 5 blocks.",
+      ],
     ),
   ],
 };
@@ -740,23 +854,34 @@ const ecc = {
   ],
   body: [
     callout('analogy', 'Taste every dish once', 'The critic with 3 starters, 5 mains and 4 desserts can taste every dish in just 5 dinners: the 5 mains force 5 dinners, and the starters and desserts can ride along. Nothing says which starter goes with which main.'),
-    def('Each Choice Coverage (ECC)', 'Each block of each characteristic must have one of its values used in at least one test case. A test set satisfying ECC has at least max<sub>i</sub> B<sub>i</sub> tests — the largest characteristic needs one test per block.'),
+    def('Each Choice Coverage (ECC)', `Every block of every characteristic is used — through one of its values — in at least one test. A satisfying test set has at least max<sub>i</sub> B<sub>i</sub> tests (the largest block count; see ${c('math-notation', 'notation')}): the largest characteristic needs one test per block.`),
     p('For [A, B] × [1, 2, 3] × [x, y], three tests suffice, e.g. (A,1,x), (B,2,y), (A,3,x). For TriTyp with four blocks per side: at least four tests.'),
     widget('isp-combinator', { preset: 'triangle', criterion: 'ECC', criteria: ['ECC', 'PWC', 'ACoC'], show: { constraints: false } }, 'Look at the four tests ECC produces for the triangle — and at the "also satisfies" row.'),
     p('The tests (2,2,2), (1,1,1), (0,0,0), (−1,−1,−1) satisfy ECC for TriTyp. They are also obviously poor: one equilateral triangle, then three invalid inputs that all fail for the same kind of reason. ECC was happy because every block appeared somewhere.'),
     callout('pitfall', 'Freedom is weakness', 'ECC leaves all the combining decisions to the tester. A thoughtful tester may combine blocks well; the criterion does not force it. The heatmap shows how few pairs ECC covers.'),
-    callout('key', 'When ECC is the right choice', `Cheap smoke tests, and ${c('multiple-idms', 'invalid-value IDMs')} where each invalid value should be tried on its own. Also: since the cost is governed by the <i>largest</i> characteristic, adding blocks to the smaller ones is nearly free (the "balance" strategy).`),
+    callout('key', 'When ECC is the right choice', `Cheap smoke tests, and a quick first pass over a valid-value model. Since the cost is governed by the <i>largest</i> characteristic, adding blocks to the smaller ones is nearly free (the "balance" strategy). ${c('multiple-idms', 'Invalid-value IDMs')} are <b>not</b> a good fit: ECC may combine several invalid values in one test, where the first masks the rest — use ${c('base-choice-coverage', 'base choice')} with a valid base instead.`),
     callout('book', 'In the book', 'Criterion 4.24 (ECC), the example (A,1,x), (B,2,y), (A,3,x), the bound max<sub>i=1..Q</sub> B<sub>i</sub>, and the TriTyp set {(2,2,2), (1,1,1), (0,0,0), (−1,−1,−1)} — called a relatively "weak" criterion.'),
     quiz(
       'Characteristics have 2, 5 and 3 blocks. What is the minimum size of an ECC test set (no constraints)?',
       ['3', '5', '10', '30'],
       1,
       'max(2, 5, 3) = 5. Each of the five blocks of the largest characteristic needs its own test; the others fit alongside.',
+      [
+        "3 is the number of characteristics. The 5-block characteristic alone needs 5 different tests.",
+        "",
+        "10 is the total number of blocks, but blocks of different characteristics can share a test.",
+        "30 is every combination (ACoC). ECC needs only as many tests as the largest characteristic has blocks.",
+      ],
     ),
     exercise(
       'Give a minimum ECC test set for [A, B, C] × [1, 2] × [w, x, y, z].',
       'Four tests (max = 4), for example (A,1,w), (B,2,x), (C,1,y), (A,2,z). Every letter, digit and last-position symbol appears at least once.',
     ),
+    widget('isp-combinator', {
+      chars: [{ name: 'P', blocks: ['A', 'B', 'C'] }, { name: 'Q', blocks: ['1', '2'] }, { name: 'R', blocks: ['w', 'x', 'y', 'z'] }],
+      mode: 'build', goal: { criterion: 'ECC', max: 4 }, criteria: ['ECC', 'PWC', 'BCC'], editable: false, show: { constraints: false }, heatmap: false,
+      challenge: ['Pick one block per characteristic and press "+ add test".', 'Reach the goal: every block used, in at most 4 tests.', 'Then read the badges: how many pairs does your ECC set cover? Open the pair map to see them.'],
+    }, 'Build it yourself: check your exercise answer here.'),
   ],
 };
 
@@ -771,7 +896,7 @@ const pwc = {
   related: ['t-wise-coverage', 'base-choice-coverage', 'isp-constraints', 'isp-subsumption'],
   bookRef: '§4.2, Criterion 4.25, p. 161; §4.4, pp. 166–167',
   takeaways: [
-    'PWC: a value from each block of each characteristic must be combined with a value from every block of each other characteristic.',
+    'PWC: take any two characteristics; every block of the one must meet every block of the other in at least one test.',
     'One test covers many pairs at once (one per pair of characteristics), so PWC needs far fewer tests than ACoC.',
     'Lower bound: the product of the two largest block counts (the book writes (max B<sub>i</sub>)², which is the same when the two largest are equal).',
     'Finding a minimum pair-wise set is hard; tools use greedy or algebraic constructions (AETG, IPO, covering arrays).',
@@ -783,10 +908,28 @@ const pwc = {
     callout('intuition', 'Most bugs need only two ingredients', 'Many real failures are triggered by the interaction of just two settings: the voucher payment fails, but only on Safari; the export crashes, but only for an empty document with a non-default page size. Pair-wise coverage guarantees that every such two-way interaction is tried at least once.'),
     def('Pair-Wise Coverage (PWC)', 'For any two different characteristics, every block of the first must appear together in a test with every block of the second, through values drawn from those blocks. The test requirements are all pairs (block of characteristic i, block of characteristic j) with i ≠ j.'),
     p('For [A, B] × [1, 2, 3] × [x, y] the requirements are 2·3 + 2·2 + 3·2 = <b>16 pairs</b>: (A,1) … (B,3), (A,x) … (B,y) and (1,x) … (3,y). Since a single test such as (A,1,x) covers three pairs at once, far fewer than 16 tests are needed.'),
-    widget('isp-combinator', { preset: 'abc', criterion: 'PWC', criteria: ['ECC', 'PWC', 'ACoC'], show: { constraints: false } }, 'The heatmap proves it: every off-diagonal cell is green.'),
     predict(
       'What is the smallest possible number of PWC tests for [A, B] × [1, 2, 3] × [x, y]? Why can\'t it be smaller?',
-      'Six. The 2 × 3 = 6 pairs between the first two characteristics must each be in a different test, because a test contains only one block of each. And six is enough — the lab found such a set. In general the product of the two largest block counts is a lower bound.',
+      'Six. The 2 × 3 = 6 pairs between the first two characteristics must each be in a different test, because a test contains only one block of each. And six is enough — build such a set below. In general the product of the two largest block counts is a lower bound.',
+    ),
+    widget('isp-combinator', {
+      preset: 'abc', criterion: 'PWC', criteria: ['ECC', 'PWC', 'BCC', 'ACoC'], show: { constraints: false }, editable: false,
+      mode: 'build', goal: { criterion: 'PWC', max: 6 },
+      challenge: ['Open the pair coverage map: all 16 cells start red.', 'Add tests one at a time, each turning as many red cells green as possible.', 'Reach PWC in 6 tests. Then switch to "Generate" and compare with the lab\'s greedy set.'],
+    }, 'Build it yourself: a pair-wise set for the abstract model, checked live.'),
+    code('java', `// P = membership [A standard, B premium], Q = tier [1, 2, 3],
+// R = shipping [x standard, y express].
+// Spec: premium members at tier 3 ship free; tier 2 and up
+// get 200 off; express costs 900, standard 500.
+int fee(boolean premium, int tier, boolean express) {
+  int base = express ? 900 : 500;
+  if (premium && tier == 3) return base;  // bug: should be 0
+  if (tier >= 2) return base - 200;
+  return base;
+}`, { caption: 'A faulty fee function over the abstract model.' }),
+    predict(
+      '<b>Catch it.</b> Two test sets for <code>fee</code>. Set 1 (ECC): (A,1,x), (B,2,y), (A,3,x). Set 2 (PWC, the lab\'s greedy set): (A,1,x), (B,2,y), (A,3,y), (B,3,x), (A,2,x), (B,1,y). Which set finds the fault?',
+      'Only Set 2. Its test (B,3,x) — premium, tier 3, standard shipping — expects 0 and gets 500. The fault needs <i>two</i> ingredients at once, premium <i>and</i> tier 3, and Set 1 never puts B together with 3: it uses B once (with 2) and 3 once (with A). Each Choice is satisfied the moment every block appears somewhere; Pair-Wise forces the pair (B, 3) into some test. (Base choice with base (A, 1, x) would miss it too: it never combines two non-base blocks.)',
     ),
     callout('book', 'In the book', 'Criterion 4.25 (PWC). The book lists the 16 pairs for the abstract example and combines them into 8 tests; it states a bound of (max<sub>i</sub> B<sub>i</sub>)² tests, giving 16 for TriTyp. Careful: when the two largest characteristics differ in size, the true lower bound is their product (here 3 × 2 = 6, and 6 tests suffice), so read (max B<sub>i</sub>)² as exact only when the two largest are equal, as in TriTyp.'),
     hd('Where pair-wise shines'),
@@ -795,11 +938,18 @@ const pwc = {
     callout('key', 'How the tests are generated', 'The lab uses a <b>greedy</b> algorithm in the style of AETG: each new test is built to cover as many still-uncovered pairs as possible. It always reaches full pair coverage but not necessarily with the fewest tests (finding the true minimum is a hard combinatorial problem). Published alternatives include in-parameter-order (IPO) generation, orthogonal arrays and covering arrays, and search techniques such as simulated annealing, genetic algorithms and ant colony optimisation.'),
     callout('pitfall', 'Blind combining', 'PWC does not care <i>which</i> pairs are meaningful. It will happily put two invalid values into the same test, where one masks the other, and it treats "normal" and "weird" blocks alike.'),
     callout('aside', 'Covering arrays vs orthogonal arrays', 'An orthogonal array is <i>balanced</i>: every pair appears the same number of times. Pair-wise testing only needs each pair at least once — a covering array — which is usually smaller and exists for every problem size.'),
+    callout('aside', 'In practice today', 'Nobody builds large pair-wise sets by hand. Generators such as Microsoft\'s PICT and NIST\'s ACTS read a model file — characteristics, blocks and constraints, i.e. your IDM — and print a pair-wise (or t-wise) test set, much like this lab. Teams then feed the rows into a parameterized test, one row per test. Pair-wise testing is common for configuration matrices: browsers × operating systems × settings.'),
     quiz(
       'Three characteristics have 2, 2 and 3 blocks. How many pairs must PWC cover?',
       ['7', '12', '16', '12 × 2'],
       2,
       '2·2 + 2·3 + 2·3 = 4 + 6 + 6 = 16 pairs. (At least 2 × 3 = 6 tests are needed to cover them.)',
+      [
+        "7 is the number of blocks. A pair takes one block from each of two different characteristics.",
+        "12 is the number of whole combinations (2 × 2 × 3), not of pairs.",
+        "",
+        "There is no such formula: count pairs per pair of characteristics — 2·2 + 2·3 + 2·3.",
+      ],
     ),
     exercise(
       'Four boolean characteristics (T/F each). The lab\'s greedy generator finds 6 pair-wise tests. Can you find 5? Can 4 ever work?',
@@ -839,12 +989,23 @@ const twc = {
       ['5 (= ACoC)', '324 combinations', '270 (feasible ones)'],
     ], 'The web-shop model (blocks 3, 4, 3, 3, 3; one constraint). Requirement counts ignore the constraint; test counts respect it.'),
     callout('aside', 'Variable strength', 'You can mix strengths: require 3-wise coverage among a few characteristics you suspect interact strongly, and only pair-wise for the rest. This "variable strength" idea is mentioned in the book\'s bibliographic notes.'),
+    exercise(
+      'Four characteristics have 2, 2, 2 and 3 blocks. For t = 3, how many 3-tuples must TWC cover, and what is the lower bound on the number of tests?',
+      'Choose 3 of the 4 characteristics in every way and multiply their block counts: (2,2,2) gives 8, and the three choices that include the 3-block characteristic give 2·2·3 = 12 each. Total 8 + 12 + 12 + 12 = <b>44</b> triples. Lower bound: the product of the three largest block counts, 3 · 2 · 2 = <b>12</b> tests — and the lab\'s greedy generator does reach 12 for this model, so here the bound is exact.',
+      'A t-tuple takes one block from each of t different characteristics. List the groups of three characteristics first.',
+    ),
     callout('book', 'In the book', 'Criterion 4.26 (TWC). The book states a size of at least (max B<sub>i</sub>)<sup>t</sup> (again exact when the t largest characteristics are equally big; in general the product of the t largest is the bound), notes that t = Q equals ACoC, and that experience suggests going beyond pair-wise does not help much.'),
     quiz(
       'TWC with t equal to the number of characteristics is the same as…',
       ['ECC', 'PWC', 'BCC', 'ACoC'],
       3,
       'If every group of Q characteristics — i.e. all of them — must take every combination, that is all combinations.',
+      [
+        "ECC is t = 1: single blocks, not whole combinations.",
+        "PWC is t = 2: pairs only.",
+        "BCC is on the other branch of the hierarchy; t-wise never uses base choices.",
+        "",
+      ],
     ),
   ],
 };
@@ -855,7 +1016,7 @@ const bcc = {
   module: 'isp-combining',
   kind: 'lesson',
   hook: 'Pick the most important block of each characteristic, build one "base" test from them, then vary one characteristic at a time.',
-  aliases: ['BCC', 'Base Choice Coverage', 'base choice', 'base test', 'default testing'],
+  aliases: ['BCC', 'Base Choice Coverage', 'base choice', 'base choice test', 'default testing'],
   prereqs: ['each-choice-coverage'],
   related: ['multiple-base-choice-coverage', 'pair-wise-coverage', 'isp-constraints', 'multiple-idms'],
   bookRef: '§4.2, Criterion 4.27, p. 162; §4.4, p. 166',
@@ -870,12 +1031,16 @@ const bcc = {
   ],
   body: [
     callout('analogy', 'A controlled experiment', 'A scientist keeps every condition at its normal setting and changes one variable at a time; a mechanic swaps one part at a time. If something changes, you know exactly what caused it. Base choice testing applies the same discipline to inputs.'),
-    def('Base Choice Coverage (BCC)', 'A <b>base choice</b> block is chosen for each characteristic, and a <b>base test</b> is formed by using the base choice for every characteristic. Subsequent tests hold all but one base choice constant and use each non-base block of the remaining characteristic. Size: 1 + Σ<sub>i</sub> (B<sub>i</sub> − 1).'),
+    def('Base Choice Coverage (BCC)', `Pick one <b>base choice</b> block per characteristic — usually the most important or most typical one. The <b>base test</b> uses the base choice everywhere. Every further test starts from the base test and swaps exactly one characteristic to one of its non-base blocks, until each non-base block has been used once. Size: 1 + Σ<sub>i</sub> (B<sub>i</sub> − 1), where Σ adds up over the characteristics (see ${c('math-notation', 'notation')}).`),
     p('For [A, B] × [1, 2, 3] × [x, y] with base choices A, 1 and x: the base test is (A,1,x), and the variations are (B,1,x), (A,2,x), (A,3,x), (A,1,y) — 1 + 1 + 2 + 1 = 5 tests.'),
-    widget('isp-combinator', { preset: 'triangle', criterion: 'BCC', criteria: ['BCC', 'PWC', 'ECC'], show: { constraints: false } }, 'Base choice "> 1" (value 2) for every side gives the base test (2,2,2). Click a block to change a base choice.'),
+    widget('isp-combinator', {
+      preset: 'triangle', criterion: 'BCC', criteria: ['BCC', 'PWC', 'ECC'], show: { constraints: false }, editable: false,
+      mode: 'build', goal: { criterion: 'BCC', max: 10, text: 'Write the TriTyp base choice tests yourself, with base choice "> 1" (value 2) for every side.' },
+      challenge: ['Add the base test first: "> 1" for all three sides.', 'Add the variations: change one side at a time to each of its other blocks.', 'When the goal turns green, switch to "Generate" and compare; then try other base choices there.'],
+    }, 'Build it yourself, then compare with the generated base choice set. ★ marks the base choices; click a block to change one.'),
     p('For TriTyp, the most likely block is "&gt; 1", so the base test is (2, 2, 2) and the variations are (2,2,1), (2,2,0), (2,2,−1), (2,1,2), (2,0,2), (2,−1,2), (1,2,2), (0,2,2), (−1,2,2): 1 + 3 + 3 + 3 = 10 tests.'),
     predict(
-      'In the lab, make "= 0" the base choice for every side. What happens to the tests, and why is that a bad idea?',
+      'In the lab\'s "Generate" view (criterion BCC), make "= 0" the base choice for every side. What happens to the tests, and why is that a bad idea?',
       'The base test becomes (0,0,0), and every variation still has two zero sides — every single test is an invalid triangle, rejected by the very first check. The "normal" behaviour is never tested. Base choices should normally be valid, typical blocks.',
     ),
     callout('key', 'Why base choice works well', '• Each test differs from the base test in exactly one characteristic, so when it fails you know which block is to blame.<br>• If the base choices are valid, each test contains at most one unusual or invalid value, so one error cannot mask another.<br>• It uses domain knowledge that blind strategies ignore.'),
@@ -892,6 +1057,12 @@ const bcc = {
       ['8', '9', '11', '48'],
       0,
       '1 + (2−1) + (3−1) + (4−1) + (2−1) = 1 + 1 + 2 + 3 + 1 = 8.',
+      [
+        "",
+        "One too many: the base test is counted once, and each characteristic adds only its non-base blocks.",
+        "11 is Σ B<sub>i</sub>, the number of blocks — it counts every base block as an extra test.",
+        "48 is every combination (ACoC).",
+      ],
     ),
     exercise(
       'OS = [Windows, macOS, Linux], Browser = [Chrome, Firefox, Safari], Device = [phone, desktop]; base (Windows, Chrome, desktop). List the BCC tests. Do you notice a problem?',
@@ -920,7 +1091,7 @@ const mbcc = {
   ],
   body: [
     callout('intuition', 'Two kinds of normal', 'A shop may have two equally typical customers: the phone user paying by card and the desktop user paying by invoice. Forcing one of them to be "the" base would make the other look exotic. MBCC lets both be normal.'),
-    def('Multiple Base Choice Coverage (MBCC)', 'Every characteristic gets one or more base choice blocks, and the base tests are built so that each base choice of each characteristic is used in at least one base test. Subsequent tests hold all but one base choice constant for each base test and use each non-base block of the remaining characteristic. With m<sub>i</sub> base choices in characteristic i and M base tests, at most M + Σ<sub>i</sub> M · (B<sub>i</sub> − m<sub>i</sub>) tests are needed.'),
+    def('Multiple Base Choice Coverage (MBCC)', `Give each characteristic one or more base choice blocks, and form base tests so that every base choice turns up in at least one of them. Then treat each base test as BCC does: swap one characteristic at a time to each of its non-base blocks. With m<sub>i</sub> base choices in characteristic i and M base tests, that is at most M + Σ<sub>i</sub> M · (B<sub>i</sub> − m<sub>i</sub>) tests (Σ adds up over the characteristics — see ${c('math-notation', 'notation')}).`),
     steps([
       { title: 'Choose base choices', html: 'TriTyp, four blocks per side. Side 1 gets two base choices, "&gt; 1" and "= 1"; Sides 2 and 3 keep one ("&gt; 1"). So m<sub>1</sub> = 2, m<sub>2</sub> = m<sub>3</sub> = 1.' },
       { title: 'Form the base tests', html: 'Every base choice must appear in some base test: (2, 2, 2) and (1, 2, 2). M = 2.' },
@@ -928,7 +1099,7 @@ const mbcc = {
       { title: 'Vary each base test', html: 'From (2,2,2): (0,2,2), (−1,2,2), (2,1,2), (2,0,2), (2,−1,2), (2,2,1), (2,2,0), (2,2,−1). From (1,2,2): (0,2,2), (−1,2,2), (1,1,2), (1,0,2), (1,−1,2), (1,2,1), (1,2,0), (1,2,−1).' },
       { title: 'Remove duplicates', html: '(0,2,2) and (−1,2,2) were produced twice. 18 − 2 = <b>16</b> distinct tests. The formula is an upper bound.' },
     ], 'MBCC on TriTyp, step by step'),
-    widget('isp-combinator', { preset: 'triangle-mbcc', criterion: 'MBCC', criteria: ['BCC', 'MBCC', 'PWC'], show: { constraints: false } }, 'Under MBCC, click blocks to add or remove base choices; watch the formula and the duplicate count.'),
+    widget('isp-combinator', { preset: 'triangle-mbcc', presets: ['triangle-mbcc', 'abc'], criterion: 'MBCC', criteria: ['BCC', 'MBCC', 'PWC'], show: { constraints: false } }, 'Under MBCC, click blocks to add or remove base choices; watch the formula and the duplicate count.'),
     callout('pitfall', 'Formula ≠ count', 'Because variations of different base tests can coincide, the MBCC formula only gives an upper bound. Always eliminate duplicate tests.'),
     callout('aside', 'How the lab forms base tests', 'The lab builds M = max m<sub>i</sub> base tests and lets base test k use the k-th base choice of each characteristic (cycling through characteristics with fewer base choices). That satisfies "each base choice at least once" with the fewest base tests; the book leaves the exact pairing to the tester.'),
     callout('book', 'In the book', 'Criterion 4.28 (MBCC, labelled MBC in Figure 4.2), the formula M + Σ<sub>i=1..Q</sub> (M · (B<sub>i</sub> − m<sub>i</sub>)), the TriTyp example with two base choices for Side 1 (18 by formula, duplicates (0,2,2) and (−1,2,2)).'),
@@ -937,6 +1108,17 @@ const mbcc = {
       ['8', '10', '12', '14'],
       1,
       '2 + 2·(3 − 2) + 2·(4 − 1) = 2 + 2 + 6 = 10 (an upper bound; duplicates may reduce it).',
+      [
+        "8 forgets the M = 2 base tests themselves: the formula starts with M.",
+        "",
+        "12 treats characteristic 1 as having one base choice; with two, only 3 − 2 = 1 of its blocks is non-base.",
+        "14 uses B<sub>1</sub> = 3 instead of B<sub>1</sub> − m<sub>1</sub> = 1 for characteristic 1: base choices are never varied into.",
+      ],
+    ),
+    exercise(
+      'Use the abstract model [A, B] × [1, 2, 3] × [x, y] with base choices A for P, <b>both</b> 1 and 2 for Q, and x for R. Form the base tests, list all MBCC tests, and compare the count with the formula.',
+      'M = 2 base tests: (A,1,x) and (A,2,x). Variations of (A,1,x): (B,1,x), (A,3,x), (A,1,y). Variations of (A,2,x): (B,2,x), (A,3,x), (A,2,y). Formula: 2 + 2·(2 − 1) + 2·(3 − 2) + 2·(2 − 1) = 8. But (A,3,x) appears twice, so there are <b>7 distinct tests</b>. You can check this in the lab above: load the abstract example, choose MBCC and click "2" to make it a second base choice.',
+      'Q has two base choices, so only "3" is non-base for Q.',
     ),
   ],
 };
@@ -967,12 +1149,12 @@ const constraints = {
       '<b>Must combine</b>: whenever block a is used, another characteristic must take block b ("Side 1 = 0" requires "invalid").',
     ]),
     hd('Example: searching a list'),
-    table(['Characteristic', 'b1', 'b2', 'b3', 'b4'], [
-      ['A: list shape', 'one element', 'several, unsorted', 'several, sorted, not all equal', 'several, all equal'],
-      ['B: occurrences of x', '0', 'exactly 1', 'more than 1', '—'],
-    ], 'Infeasible pairs: (one element, more than 1) and (several all equal, exactly 1).'),
+    table(['Characteristic', 'b1', 'b2', 'b3', 'b4', 'b5'], [
+      ['A: list shape', 'empty', 'one element', 'several, unsorted', 'several, sorted, not all equal', 'several, all equal'],
+      ['B: occurrences of x', '0', 'exactly 1', 'more than 1', '—', '—'],
+    ], 'Infeasible pairs: (empty, exactly 1), (empty, more than 1), (one element, more than 1) and (several all equal, exactly 1).'),
     widget('isp-combinator', { preset: 'search', criterion: 'PWC', criteria: ['ACoC', 'PWC', 'ECC', 'BCC'] }, 'The × cells in the heatmap are infeasible pairs — they are not required.'),
-    p('A list with one element cannot contain x twice; a list whose elements are all equal contains x either zero times or more than once. 12 combinations exist on paper, 10 are feasible — and, because this IDM has only two characteristics, PWC and ACoC coincide here.'),
+    p('An empty list contains x zero times — "empty requires 0", a must-combine constraint. A list with one element cannot contain x twice; a list whose elements are all equal contains x either zero times or more than once. 5 × 3 = 15 combinations exist on paper, 11 are feasible — and, because this IDM has only two characteristics, PWC and ACoC coincide here. (Without the "empty" block, list shape would not be a complete partition: the empty list would belong to no block.)'),
     hd('How each criterion handles constraints'),
     compare([
       { title: 'ACoC, PWC, TWC', html: 'Drop the infeasible combinations, pairs or t-tuples from the requirements. If PWC requires a pair that cannot exist, no amount of cleverness makes it feasible — it is an <a data-c="infeasible-test-requirements">infeasible test requirement</a>.' },
@@ -983,12 +1165,18 @@ const constraints = {
     hd('A messier example: sorting'),
     p('Think of a sort routine that returns the sorted array plus its maximum and minimum. Plausible characteristics: <b>length</b> {0, 1, 2–100, 101 or more}, <b>type of elements</b> {int, char, string, other}, <b>max value</b> and <b>min value</b> (blocks such as 0, 1, &gt; 1 for ints or particular characters for chars), and the <b>position</b> of max and of min {first, somewhere in the middle, last}. Many combinations are meaningless: with length 0 nothing else matters at all; certain max/min blocks only exist for ints, others only for chars; with length 1 the max and min are in the same position.'),
     callout('pitfall', 'Constraints are the price of good characteristics', `Splitting a messy characteristic into clean boolean ones (as in the ${c('isp-triangle-example', 'triangle example')}) moves knowledge into constraints. That is a good trade — but identifying and satisfying constraints when choosing values is genuinely hard work.`),
-    callout('book', 'In the book', '§4.3: constraints must be documented in the IDM; the two kinds ("cannot be combined", "must be combined"); Table 4.7 (a version of findElement with invalid pairs (A1, B3) and (A4, B2)); dropping infeasible pairs for ACoC/PWC/TWC versus changing the base case for BCC ("less than zero" vs "scalene" → "invalid"); the sorting example. The bibliographic notes mention Grindal\'s comparison of constraint-handling methods.'),
+    callout('book', 'In the book', '§4.3: constraints must be documented in the IDM; the two kinds ("cannot be combined", "must be combined"); Table 4.7 (a version of findElement with invalid pairs (A1, B3) and (A4, B2); our rebuild adds an "empty" block so that list shape is complete); dropping infeasible pairs for ACoC/PWC/TWC versus changing the base case for BCC ("less than zero" vs "scalene" → "invalid"); the sorting example. The bibliographic notes mention Grindal\'s comparison of constraint-handling methods.'),
     quiz(
       'PWC requires the pair (one element, more than one occurrence), which is impossible. What should you do?',
       ['Change the list shape for that test', 'Drop the pair from the requirements', 'Switch to ACoC', 'Report the IDM as invalid'],
       1,
       'For ACoC, PWC and TWC the only reasonable option is to drop the infeasible requirement. Repairing a test is the base-choice strategy, where the requirement is a whole test that can be adjusted.',
+      [
+        "Changing a test to dodge a constraint is the base-choice repair. For PWC the requirement is the pair itself, and no test can contain it.",
+        "",
+        "ACoC drops the same impossible combination — switching criteria cannot make an impossible pair possible.",
+        "An IDM with constraints is normal, not broken: constraints are part of the model.",
+      ],
     ),
     exercise(
       'Payment = [card, voucher, invoice], Customer = [guest, registered], and "invoice requires registered". How many of the pair requirements between these two characteristics are infeasible?',
@@ -1053,6 +1241,14 @@ const ispSubsumption = {
       ['ECC', '4', 'only itself — covers 12 of the 48 pairs'],
     ]),
     callout('key', 'Incomparable is not "equally good"', 'PWC and BCC test different things: PWC guarantees interactions between any two characteristics; BCC guarantees a meaningful "normal" test and single, diagnosable deviations from it. Strong test plans often use both, or MBCC plus pair-wise on the valid-value IDM.'),
+    hd('Incomparable in action: two planted faults'),
+    predict(
+      '<b>Catch it.</b> The web-shop checkout (OS × browser × device × payment × cart) has a fault: paying by <i>voucher</i> fails, but only in <i>Safari</i>. Set 1 is the lab\'s ECC set (4 tests); Set 2 is its PWC set (18 tests). Which set finds the fault? And would the 12 BCC tests around the base (Windows, Chrome, desktop, card, 1 item) find it?',
+      'Only Set 2: its test 17, (macOS, Safari, tablet, voucher, many items), fails. The ECC set uses Safari once (with card) and voucher once (with Firefox): every block appears, but the two never meet. BCC misses it as well: Safari appears only in the variation (macOS, Safari, desktop, card, 1 item) and voucher only in (Windows, Chrome, desktop, voucher, 1 item), because base choice never combines two non-base blocks. Pair-wise is the only one of the three that <i>guarantees</i> every two-block interaction is tried.',
+    ),
+    widget('isp-combinator', { preset: 'web', criterion: 'PWC', criteria: ['ECC', 'BCC', 'PWC'], editable: false, heatmap: false, show: { constraints: false }, fault: { when: [[1, 2], [3, 1]], label: 'checkout fails only when Browser = Safari and Payment = voucher.' } }, 'Switch between ECC, BCC and PWC: the "result" column marks the failing tests.'),
+    p('Now the flip side. Suppose the fault sits on the most ordinary path: card payment fails on desktop Chrome — an interaction of <i>three</i> normal choices. BCC\'s base test fails at once (5 of its 12 tests fail). None of the 18 PWC tests puts Chrome, desktop and card together: pair-wise guarantees pairs, not triples. Each branch of the hierarchy catches a fault that the other misses — that is what "incomparable" means in practice.'),
+    widget('isp-combinator', { preset: 'web', criterion: 'BCC', criteria: ['ECC', 'BCC', 'PWC'], editable: false, heatmap: false, show: { constraints: false }, fault: { when: [[1, 0], [2, 2], [3, 0]], label: 'card payment fails only on desktop Chrome (Browser = Chrome, Device = desktop, Payment = card).' } }, 'The same model with a three-way fault around the base test.'),
     callout('pitfall', 'Read subsumption carefully', 'The relations compare criteria on the <i>same</i> IDM — and, for MBCC versus BCC, with the BCC base choices among the MBCC ones. A higher criterion is not automatically better value: ACoC subsumes everything and is usually unaffordable.'),
     callout('book', 'In the book', 'Figure 4.2 shows ACoC at the top, TWC and MBCC (labelled "MBC") below it, PWC (labelled "PW") under TWC, BCC under MBCC, and ECC at the bottom. Compare with the hierarchies for graph and logic criteria in Chapters 2 and 3.'),
     quiz(
@@ -1060,12 +1256,24 @@ const ispSubsumption = {
       ['PWC and BCC', 'TWC and MBCC', 'ECC and BCC', 'ACoC and PWC'],
       [0, 1],
       'PWC/TWC are on one branch and BCC/MBCC on the other, so criteria from different branches do not subsume each other. BCC subsumes ECC, and ACoC subsumes PWC.',
+      [
+        "Missed this? PWC and BCC sit on different branches of Figure 4.2: neither set of requirements contains the other.",
+        "Missed this? TWC and MBCC are on different branches too; only ACoC sits above both.",
+        "BCC subsumes ECC: every block is either in the base test or in some variation.",
+        "ACoC subsumes PWC: all combinations contain every pair.",
+      ],
     ),
     quiz(
       'A test set satisfies BCC. Which of these must it also satisfy?',
       ['ECC', 'PWC', 'MBCC', 'ACoC'],
       0,
       'Only ECC is below BCC in the hierarchy.',
+      [
+        "",
+        "A BCC set never combines two non-base blocks, so most pairs are missing (TriTyp: 21 of 48).",
+        "MBCC is stronger than BCC: it adds base tests and their variations.",
+        "ACoC is at the top; BCC is far below it (TriTyp: 10 tests versus 64).",
+      ],
     ),
   ],
 };
@@ -1101,7 +1309,7 @@ const workflow = {
       { title: '4. Values', html: `Prefer boundaries: light = 2.0 (edge of the block), medium = 10.0, heavy = 30.0, invalid weights 0.0 and 30.01. (${c('boundary-values', 'boundary values')})` },
       { title: '5. Check the IDM', html: `Complete? Is 2.0 in exactly one weight block? Anything unmodelled — rounding of weights, case of zone strings ("eu")? (${c('checking-idm', 'checking')})` },
       { title: '6. Constraints', html: `In the valid IDM, (INTL, express = yes) is outside its scope: forbid it. It is tested in the invalid IDM instead. (${c('isp-constraints', 'constraints')})` },
-      { title: '7. Criterion per IDM', html: `Valid IDM: pair-wise — 3 × 3 × 2 = 18 combinations, 15 feasible; at least 9 pair-wise tests. Invalid IDM: each choice / base choice around a valid base test, so each test contains exactly one problem. (${c('pair-wise-coverage', 'PWC')}, ${c('base-choice-coverage', 'BCC')})` },
+      { title: '7. Criterion per IDM', html: `Valid IDM: pair-wise — 3 × 3 × 2 = 18 combinations, 15 feasible; at least 9 pair-wise tests. Invalid IDM: base choice around a valid base test, so each test contains exactly one problem (plain each choice would not guarantee that). (${c('pair-wise-coverage', 'PWC')}, ${c('base-choice-coverage', 'BCC')})` },
       { title: '8. Concrete tests', html: `Turn each abstract test into values plus an expected result from the price table, e.g. (2.0, "EU", true) → twice the light-EU price; (30.01, "DOM", false) → IllegalArgumentException. (${c('test-case-anatomy', 'test cases')})` },
     ], 'shippingCost, start to finish'),
     widget('isp-combinator', {
@@ -1115,17 +1323,24 @@ const workflow = {
       try: 'This is the valid-value IDM with its constraint. Compare PWC with ACoC and BCC. The greedy PWC result has one test more than the 9 that are possible — can you see which test could be merged away?',
     }, 'The valid-value IDM for shippingCost.'),
     callout('key', 'Every step is a decision', 'Which characteristics, which blocks, which base choices, which criterion: each choice changes the tests. Write the reasons down so that you, or a later tester, can revisit them when faults escape.'),
+    callout('aside', 'In practice today', 'An ISP table maps directly onto a parameterized test. In JUnit 5, a <code>@ParameterizedTest</code> fed by <code>@CsvSource</code> takes one row per abstract test — values plus expected result — and pytest\'s <code>parametrize</code> does the same in Python. The valid IDM\'s pair-wise rows can come straight from a generator such as PICT; the invalid IDM\'s base-choice rows become a second parameterized test that asserts the exception.'),
     callout('aside', 'Where these ideas come from', 'The derivation of characteristics, blocks and values goes back to the category-partition method (Ostrand and Balcer, 1988); classification trees (Grochtmann and colleagues) draw IDMs as trees; much of the chapter\'s modeling advice comes from Grindal\'s doctoral work; each choice and base choice were introduced by Ammann and Offutt (1994); pair-wise generation was popularised by the AETG tool. What other authors call "test frames" the book simply calls test requirements.'),
     callout('book', 'In the book', `The chapter flows exactly in this order: input domain modeling (§4.1), combination strategies (§4.2), constraints (§4.3), and bibliographic notes (§4.4). Next on the learning path: ${c('graph-model', 'graph coverage')}, where the test requirements come from paths instead of blocks.`),
     exercise(
       'Write the invalid-value IDM tests for <code>shippingCost</code> using base choice: base test (2.0, "DOM", false); vary one aspect at a time into an invalid block. Give expected results.',
-      'Base (2.0, "DOM", false) → light-DOM price. (0.0, "DOM", false) → exception (weight ≤ 0). (30.01, "DOM", false) → exception (weight &gt; 30). (2.0, "XX", false) → exception (unknown zone). (2.0, "INTL", true) → exception (express to INTL). Exactly one problem per test, so each exception is attributable to one cause.',
+      'Base (2.0, "DOM", false) → light-DOM price. (0.0, "DOM", false) → exception (weight ≤ 0). (30.01, "DOM", false) → exception (weight &gt; 30). (2.0, "XX", false) → exception (unknown zone). (2.0, "INTL", true) → exception (express to INTL). Exactly one problem per test, so each exception is attributable to one cause. (The last test changes two <i>parameters</i> relative to the base, but only one <i>aspect</i> of the invalid IDM: "INTL with express" is a single invalid block of a combined zone/express characteristic, so it is still one variation.)',
     ),
     quiz(
       'In the workflow above, why is (INTL, express) a <i>constraint</i> in the valid IDM but a <i>block</i> in the invalid IDM?',
-      ['Because constraints are only for invalid values', 'Because the valid IDM models only valid requests; that combination is a valid input with defined (error) behaviour, so it belongs to the IDM that models errors', 'Because pair-wise cannot handle errors', 'It is a mistake; it should be in both'],
+      ['Because constraints are only for invalid values', 'Because the valid IDM models only requests that should succeed; that combination is a legal call whose specified behaviour is an exception, so it belongs to the IDM that models errors', 'Because pair-wise cannot handle errors', 'It is a mistake; it should be in both'],
       1,
       'Completeness and constraints are relative to the slice of the domain each IDM models. The combination is perfectly possible as input — its expected behaviour is an exception, which the invalid IDM tests deliberately.',
+      [
+        "Constraints describe any impossible or out-of-scope combination, not only invalid values.",
+        "",
+        "Pair-wise could generate that combination; the point is which slice of the domain each IDM is meant to model.",
+        "In both, it would be tested twice; in the valid IDM it is out of scope, so it is forbidden there and tested in the invalid IDM.",
+      ],
     ),
   ],
 };

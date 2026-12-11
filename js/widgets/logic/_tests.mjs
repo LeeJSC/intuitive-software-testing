@@ -284,6 +284,49 @@ void P;
   eq(count(buildTree(m, 'expanded')), 7, 'fully expanded rewrite has seven ifs');
 }
 
+// ---------------------------------------------------------------- review-fix round (2026-12)
+{
+  const { bestEffortNotes } = await import('./criteria.js');
+  // F-lg-02: a ∨ b — GICC met by {TT, TF, FT} yet PC not; the lab must say so
+  const m = makeModel('a || b');
+  const s = [rowOf('TT'), rowOf('TF'), rowOf('FT')];
+  ok(check(m, 'GICC', s).satisfied && !check(m, 'PC', s).satisfied, 'a ∨ b: GICC without PC');
+  const notes = bestEffortNotes(m, 'GICC', s);
+  ok(notes.length === 1 && /p = false/.test(notes[0]), 'best-effort note asks for a p = false row');
+  eq(bestEffortNotes(m, 'GICC', [...s, rowOf('FF')]), [], 'no note once PC holds');
+  eq(bestEffortNotes(makeModel('a && b'), 'RICC', [rowOf('TF'), rowOf('FF'), rowOf('FT')]).length, 1, 'a ∧ b: RICC note');
+  // RACC infeasible, CACC feasible (valve) → note for a
+  const v = makeModel('a && (b || c)', { constraint: '(a <-> !b) && !(b && c)' });
+  const vn = bestEffortNotes(v, 'RACC', [3, 6]);
+  ok(vn.length === 1 && /RACC is infeasible for a/.test(vn[0]) && /rows 3 & 6/.test(vn[0]), 'valve: RACC → CACC best-effort note');
+  eq(bestEffortNotes(makeModel('a && (b || c)'), 'RACC', []), [], 'no RACC note without infeasibility');
+  // F-lg-09: clause order option
+  const o = makeModel('(a && c) || (b && !c)', { clauses: ['a', 'b', 'c'] });
+  eq(o.names, ['a', 'b', 'c'], 'clauses option fixes the column order');
+  const T3 = ['TTT', 'TTF', 'FFT', 'FFF'].map(rowOf);
+  eq(T3, [1, 2, 7, 8], 'T3 in book order = rows 1, 2, 7, 8');
+  ok(check(o, 'GACC', T3).trs.filter((t) => t.clause === 2).every((t) => t.status === 'unmet'), 'T3: c never determines p (UTPC does not give GACC)');
+  // F-lg-13: FSM predict mode data
+  const { fsmRows } = await import('./fsm.js');
+  const fr = fsmRows('3-4', 'CACC', true);
+  ok(fr.rows.some((r) => !r.p && r.next === 1 && r.surprising), '3→4 with Reset false in Park fires 3→1 (surprising row)');
+  ok(fr.rows.some((r) => r.ambiguous), '3→4 all-true in Park is ambiguous (3→1 also enabled)');
+  ok(fsmRows('3-4', 'CACC', false).rows.every((r) => !r.ambiguous), 'gear in Drive: no ambiguity');
+  // F-lg-15 / F-lg-19 numbers used in the lessons
+  const mm = makeModel('a && (b || c)');
+  ok(requirements(mm, 'CACC')[0].test(2, 7) && !requirements(mm, 'RACC')[0].test(2, 7), 'rows 2 & 7: masking (CACC) yes, unique-cause (RACC) no');
+  const q = makeModel('(a || b) && (c || d)');
+  eq([minimalSet(q, 'CACC').length, minimalSet(q, 'RACC').length], [4, 5], '(a ∨ b) ∧ (c ∨ d): CACC 4 < n + 1, RACC 5');
+  // F-lg-01: CUTPNFP catches every LRF on ab' + bc and ab + cd; UTPC misses some on ab' + bc
+  const { detectionByClass } = await import('./dnf.js');
+  for (const src of ["ab' + bc", 'ab + cd']) {
+    const d = parseDnf(src); const fl = generateFaults(d);
+    const r = detectionByClass(fl, dnfMinimalSet(d, 'CUTPNFP'));
+    ok(r.LRF.detected === r.LRF.total && r.LOF.detected === r.LOF.total, `${src}: CUTPNFP catches every LRF and LOF`);
+  }
+  { const d = parseDnf("ab' + bc"); const r = detectionByClass(generateFaults(d), dnfMinimalSet(d, 'UTPC')); ok(r.LRF.detected < r.LRF.total, "ab' + bc: a smallest UTPC set misses an LRF"); }
+}
+
 // ---------------------------------------------------------------- widgets registry sanity
 {
   ok(Array.isArray(widgets) && widgets.length >= 6, 'widgets exported');

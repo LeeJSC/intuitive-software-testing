@@ -57,7 +57,8 @@ function mount(el, config, ctx) {
     const body = ARTIFACTS.map((art, ai) => h('tr', {}, h('th', { scope: 'row', text: art }), STRUCTS.map((s) => {
       const c = CELLS[s.id][ai];
       if (!c) return h('td', { class: 'w-fnd-empty', text: '—' });
-      return h('td', {}, h('button', { type: 'button', class: 'w-fnd-cellbtn' + (sel && sel.s === s.id && sel.a === ai ? ' w-fnd-vsel' : ''), on: { click: () => { sel = { s: s.id, a: ai }; render(); } } }, '●'));
+      const on = !!(sel && sel.s === s.id && sel.a === ai);
+      return h('td', {}, h('button', { type: 'button', class: 'w-fnd-cellbtn' + (on ? ' w-fnd-vsel' : ''), 'aria-label': `${art} × ${s.name}: ${c.text}`, 'aria-pressed': on ? 'true' : 'false', on: { click: () => { sel = { s: s.id, a: ai }; render(); } } }, '●'));
     })));
     wrap.append(h('table', { class: 'w-fnd-table w-fnd-map' }, h('thead', {}, head), h('tbody', {}, body)));
     if (!sel) { info.append(h('p', { class: 'w-fnd-muted', text: 'Four structures × many artifacts. The criteria are defined once per structure and reused on every artifact that can be modelled that way.' })); return; }

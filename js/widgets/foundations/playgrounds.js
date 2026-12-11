@@ -1,6 +1,6 @@
 // Toolkit playgrounds: small graphs, FSMs, regular expressions, counting, BNF derivations.
 import { h, clear, frame, btn, drawGraph, defineWidget, esc } from './util.js';
-import { reach, pathInfo, fsmStep, choose, perm, product, pairCount, cartesian, combinations, parseGrammar, expand, leftmostNT, generate } from './core.js';
+import { reach, pathInfo, fsmStep, choose, perm, product, pairCount, baseChoiceCount, cartesian, combinations, parseGrammar, expand, leftmostNT, generate } from './core.js';
 
 // ------------------------------------------------------------------ graph playground
 const DEMO_GRAPH = {
@@ -173,12 +173,15 @@ function mountCounting(el, config, ctx) {
       if (!sizes.length || sizes.some((x) => !Number.isInteger(x) || x < 1 || x > 20) || sizes.length > 8) { out.append(h('p', { class: 'w-fnd-bad-text', text: 'Enter 1–8 whole numbers between 1 and 20.' })); return; }
       const letters = 'ABCDEFGH';
       const rows = [
-        ['All combinations (multiply)', sizes.join(' × ') + ' = ' + product(sizes)],
-        ['Every value at least once — at minimum the largest count', String(Math.max(...sizes))],
-        ['Distinct value pairs across two different parameters', String(pairCount(sizes))],
-        ['Sum (if you only vary one parameter at a time)', sizes.join(' + ') + ' = ' + sizes.reduce((a, b) => a + b, 0)],
+        ['All combinations (multiply)', '∏ nᵢ', sizes.join(' × ') + ' = ' + product(sizes)],
+        ['Every value at least once — at minimum the largest count', 'max nᵢ', String(Math.max(...sizes))],
+        ['Distinct value pairs across two different parameters', 'Σᵢ<ⱼ nᵢ·nⱼ', String(pairCount(sizes))],
+        ['Sum (if you only vary one parameter at a time)', 'Σ nᵢ', sizes.join(' + ') + ' = ' + sizes.reduce((a, b) => a + b, 0)],
+        ['One base test plus one change per other value (base choice, Ch. 4)', '1 + Σ(nᵢ − 1)', String(baseChoiceCount(sizes))],
       ];
-      out.append(h('table', { class: 'w-fnd-table' }, h('tbody', {}, rows.map(([a, b]) => h('tr', {}, h('th', { scope: 'row', text: a }), h('td', { text: b }))))));
+      out.append(h('table', { class: 'w-fnd-table' },
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Count' }), h('th', { scope: 'col', text: 'Formula' }), h('th', { scope: 'col', text: 'Value' }))),
+        h('tbody', {}, rows.map(([a, f, b]) => h('tr', {}, h('th', { scope: 'row', text: a }), h('td', { class: 'w-fnd-mono', text: f }), h('td', { text: b }))))));
       const lists = sizes.map((s, i) => Array.from({ length: s }, (_, j) => letters[i] + (j + 1)));
       const all = cartesian(lists, 48);
       if (all) out.append(h('p', { class: 'w-fnd-muted', text: 'All combinations: ' + all.map((c) => '(' + c.join(',') + ')').join(' ') }));

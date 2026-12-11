@@ -45,12 +45,14 @@ export const PRESETS = {
   search: {
     title: 'Searching a list (with infeasible pairs)',
     chars: [
-      { name: 'List shape', blocks: ['one element', 'several, unsorted', 'several, sorted, not all equal', 'several, all equal'], base: [1] },
+      { name: 'List shape', blocks: ['empty', 'one element', 'several, unsorted', 'several, sorted, not all equal', 'several, all equal'], base: [2] },
       { name: 'Occurrences of x', blocks: ['0', 'exactly 1', 'more than 1'], base: [1] },
     ],
+    // an empty list contains x zero times; one element cannot hold x twice; all-equal elements give 0 or > 1
     constraints: [
-      { kind: 'never', a: [0, 0], b: [1, 2] },
-      { kind: 'never', a: [0, 3], b: [1, 1] },
+      { kind: 'requires', a: [0, 0], b: [1, 0] },
+      { kind: 'never', a: [0, 1], b: [1, 2] },
+      { kind: 'never', a: [0, 4], b: [1, 1] },
     ],
   },
   web: {

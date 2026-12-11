@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {
   normalizeModel, generate, formula, satisfies, requirementCount, pairCounts, baseChoice, greedyTWise, allCombinations,
+  normalizeFault, faultHits, faultCatch, normalizeTests, goalStatus,
 } from './combinatorics.js';
 import { PRESETS } from './presets.js';
 import { numericSamples, classify, numBlockHas, compilePredicate } from './partition.js';
@@ -93,14 +94,14 @@ test('Subsumption: ACoC set satisfies all; PWC set satisfies ECC; BCC set satisf
   assert.equal(satisfies(tri, generate(tri, 'PWC').tests, 'BCC').ok, false);
 });
 
-test('Constraints: infeasible pairs dropped (search preset)', () => {
+test('Constraints: infeasible pairs dropped (search preset, completed with an "empty" block: 15 combinations, 11 feasible)', () => {
   const m = normalizeModel(PRESETS.search);
   const ac = generate(m, 'ACoC');
-  assert.equal(ac.tests.length, 12 - 2);
-  assert.equal(ac.infeasibleCount, 2);
+  assert.equal(ac.tests.length, 15 - 4);
+  assert.equal(ac.infeasibleCount, 4);
   const pw = generate(m, 'PWC');
-  assert.equal(pw.required, 10);
-  assert.equal(pw.tests.length, 10);
+  assert.equal(pw.required, 11);
+  assert.equal(pw.tests.length, 11);
   assert.ok(satisfies(m, pw.tests, 'PWC').ok);
 });
 
@@ -195,6 +196,58 @@ test('Widget definitions: prefix, title, demo, mount', () => {
     assert.equal(typeof w.mount, 'function');
     assert.ok(w.title && w.demo);
   }
+});
+
+// ---- review-fix round (F-isp-02): planted interaction faults and build-it-yourself mode
+const web = normalizeModel(PRESETS.web);
+test('Planted pair fault (Safari + voucher): PWC catches it, the generated ECC and BCC sets miss it', () => {
+  const f = normalizeFault(web, { when: [[1, 2], [3, 1]] });
+  assert.equal(f.describe, 'Browser = Safari and Payment = voucher');
+  const r = Object.fromEntries(faultCatch(web, f, ['ECC', 'PWC', 'BCC', 'ACoC']).map((x) => [x.crit, x.caught]));
+  assert.deepEqual(r, { ECC: false, PWC: true, BCC: false, ACoC: true });
+});
+test('Planted 3-way fault on the base test (Chrome + desktop + card): BCC catches it, the PWC set misses it', () => {
+  const f = normalizeFault(web, { when: [[1, 0], [2, 2], [3, 0]] });
+  const r = Object.fromEntries(faultCatch(web, f, ['ECC', 'PWC', 'BCC']).map((x) => [x.crit, x.caught]));
+  assert.deepEqual(r, { ECC: false, PWC: false, BCC: true });
+});
+test('abc pair fault (B with 3): PWC set catches, ECC and BCC sets miss', () => {
+  const f = normalizeFault(abc, { when: [[0, 1], [1, 2]] });
+  const r = Object.fromEntries(faultCatch(abc, f, ['ECC', 'PWC', 'BCC']).map((x) => [x.crit, x.caught]));
+  assert.deepEqual(r, { ECC: false, PWC: true, BCC: false });
+  assert.ok(faultHits([1, 2, 0], f) && !faultHits([1, 1, 0], f));
+});
+test('normalizeFault rejects bad configs', () => {
+  assert.throws(() => normalizeFault(abc, { when: [] }));
+  assert.throws(() => normalizeFault(abc, { when: [[0, 5]] }));
+  assert.throws(() => normalizeFault(abc, { when: [[0, 0], [0, 1]] }));
+  assert.throws(() => normalizeFault(abc, { when: [[9, 0]] }));
+  assert.equal(normalizeFault(abc, null), null);
+});
+test('Build mode: normalizeTests drops bad and duplicate rows', () => {
+  assert.deepEqual(normalizeTests(abc, [[0, 0, 0], [0, 0, 0], [0, 3, 0], [1, 1], 'x', [1, 2, 1]]), [[0, 0, 0], [1, 2, 1]]);
+});
+test('Build mode goals: a hand-made 6-test PWC set for abc reaches "PWC in 6"; 5 tests cannot', () => {
+  const six = [[0, 0, 0], [0, 1, 1], [0, 2, 0], [1, 0, 1], [1, 1, 0], [1, 2, 1]];
+  const g = goalStatus(abc, six, { criterion: 'PWC', max: 6 });
+  assert.ok(g.ok && g.covered === 16 && g.required === 16);
+  assert.ok(!goalStatus(abc, six.slice(0, 5), { criterion: 'PWC', max: 6 }).ok);
+  const seven = [...six, [1, 0, 0]];
+  const g7 = goalStatus(abc, seven, { criterion: 'PWC', max: 6 });
+  assert.ok(g7.satisfied && !g7.within && !g7.ok);
+});
+test('Build mode goals: the 10 TriTyp BCC tests written by hand satisfy BCC (and ECC), not PWC', () => {
+  const own = [[0, 0, 0]];
+  for (let i = 0; i < 3; i++) for (let b = 1; b < 4; b++) { const t = [0, 0, 0]; t[i] = b; own.push(t); }
+  assert.ok(goalStatus(tri, own, { criterion: 'BCC', max: 10 }).ok);
+  assert.ok(satisfies(tri, own, 'ECC').ok && !satisfies(tri, own, 'PWC').ok);
+  assert.equal(satisfies(tri, own, 'PWC').covered, 21);
+});
+test('Build mode: a test that breaks a constraint does not reach the goal', () => {
+  const s = normalizeModel(PRESETS.search);
+  const all = generate(s, 'ACoC').tests;
+  assert.ok(goalStatus(s, all, { criterion: 'PWC' }).ok);
+  assert.ok(!goalStatus(s, [...all, [1, 2]], { criterion: 'PWC' }).ok); // (one element, more than 1)
 });
 
 console.log(`\nall ${n} isp checks passed`);

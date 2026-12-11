@@ -31,6 +31,24 @@ const CALLOUTS = ['intuition', 'analogy', 'pitfall', 'key', 'book', 'aside'];
 const LANGS = ['java', 'js', 'text', 'bnf'];
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+
+/** Pure checks for a quiz block (SPEC §4.3 + v1.1 §1 whyNot). Returns a list of messages. */
+export function quizIssues(b) {
+  const out = [];
+  const ans = Array.isArray(b.answer) ? b.answer : [b.answer];
+  const n = Array.isArray(b.choices) ? b.choices.length : -1;
+  if (n < 0 || ans.some((a) => !Number.isInteger(a) || a < 0 || a >= n)) out.push('quiz answer out of range');
+  if (b.whyNot !== undefined) {
+    if (!Array.isArray(b.whyNot) || b.whyNot.length !== n) out.push(`quiz whyNot must be an array with one entry per choice (${n < 0 ? '?' : n})`);
+    else if (b.whyNot.some((x) => typeof x !== 'string')) out.push("quiz whyNot entries must be strings ('' for correct choices)");
+  }
+  return out;
+}
+
+const isMain = !!process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) await main();
+
+async function main() {
 const errors = [];
 const warnings = [];
 const err = (pkg, msg) => (!only || pkg === only) && errors.push(`[${pkg}] ${msg}`);
@@ -111,10 +129,7 @@ function checkBlocks(pkg, where, blocks) {
     for (const f of BLOCK_FIELDS[b.t]) if (b[f] === undefined) err(pkg, `${w} (${b.t}) missing "${f}"`);
     if (b.t === 'callout' && !CALLOUTS.includes(b.kind)) err(pkg, `${w}: callout kind "${b.kind}"`);
     if (b.t === 'code' && !LANGS.includes(b.lang)) err(pkg, `${w}: code lang "${b.lang}"`);
-    if (b.t === 'quiz') {
-      const ans = Array.isArray(b.answer) ? b.answer : [b.answer];
-      if (!Array.isArray(b.choices) || ans.some((a) => !Number.isInteger(a) || a < 0 || a >= b.choices.length)) err(pkg, `${w}: quiz answer out of range`);
-    }
+    if (b.t === 'quiz') for (const msg of quizIssues(b)) err(pkg, `${w}: ${msg}`);
     if (b.t === 'widget') {
       if (!widgetTypes.has(b.type)) {
         const foreign = PKGS.some((p) => p !== pkg && String(b.type).startsWith(PREFIX[p]));
@@ -150,6 +165,11 @@ for (const pkg of PKGS) {
     if ((k.prereqs || []).includes(k.id)) err(pkg, `${where}: lists itself as prereq`);
     for (const s of k.takeaways || []) for (const m of String(s).matchAll(linkRe)) checkRef(pkg, `${where} takeaways`, m[1]);
     checkBlocks(pkg, `${where}.peek`, k.peek);
+    if (Array.isArray(k.peek) && k.peek.length) {
+      const peekWords = k.peek.filter((b) => b && b.t !== 'widget' && b.t !== 'code').map(({ t, ...rest }) => rest)
+        .flatMap((b) => htmlStrings(b)).join(' ').replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).length;
+      if (peekWords < 15) warn(pkg, `${where}: peek has only ${peekWords} words of text (add a 20–40 word recap before any widget)`);
+    }
     checkBlocks(pkg, `${where}.body`, k.body);
   }
 }
@@ -173,3 +193,4 @@ for (const w of warnings) console.log('WARN ', w);
 for (const e of errors) console.log('ERROR', e);
 console.log(`\n${only ? `[only ${only}] ` : ''}${strict ? '[strict] ' : ''}${errors.length} errors, ${warnings.length} warnings — ${counts}`);
 process.exit(errors.length ? 1 : 0);
+}

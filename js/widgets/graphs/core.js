@@ -558,12 +558,15 @@ export function pathAvoiding(g, starts, isGoal, isBlocked) {
 }
 
 // ---------------------------------------------------------------- finite state machines (§2.5.2)
-/** fsm: { states:[{id}], transitions:[{from,to,event}] }; tests: arrays of transition indices. */
+/** fsm: { states:[{id}], transitions:[{from,to,event,blocked?}] }; tests: arrays of transition indices.
+ *  A transition with a truthy `blocked` (its guard can never hold there) is drawn but can never fire, so it
+ *  forms no transition pairs and does not count towards `live`. */
 export function fsmCoverage(fsm, tests) {
   const T = fsm.transitions;
   const init = (fsm.states.find((s) => s.initial) || fsm.states[0]).id;
   const pairs = [];
-  T.forEach((a, i) => T.forEach((b, j) => { if (a.to === b.from) pairs.push([i, j]); }));
+  const live = T.map((t, i) => i).filter((i) => !T[i].blocked);
+  live.forEach((i) => live.forEach((j) => { if (T[i].to === T[j].from) pairs.push([i, j]); }));
   const states = new Set(); const trans = new Set(); const prs = new Set();
   for (const t of tests) {
     if (t.length === 0) states.add(init);
@@ -572,7 +575,7 @@ export function fsmCoverage(fsm, tests) {
       if (k > 0) prs.add(`${t[k - 1]},${ti}`);
     });
   }
-  return { pairs, states, trans, prs };
+  return { pairs, states, trans, prs, live };
 }
 
 // ---------------------------------------------------------------- complementary operations on a graph (§2.7.6)
@@ -605,4 +608,25 @@ export function opAnomalies(g, opOf, { maxBal = 4, maxLen = 30 } = {}) {
     }
   }
   return found;
+}
+
+// ---------------------------------------------------------------- widget challenge goals (pure, testable)
+/** goal: { var?, criterion?, maxTests? }; state: { v, crit, nTests, met: {ADC:[bool], AUC:[bool], ADUPC:[bool]} }.
+ *  True when the learner is on the goal's variable and criterion, uses at most maxTests tests, and every
+ *  requirement of that criterion is met. */
+export function dataflowGoalMet(goal, state) {
+  if (!goal || !state) return false;
+  if (goal.var && goal.var !== state.v) return false;
+  const crit = goal.criterion || state.crit;
+  if (goal.criterion && goal.criterion !== state.crit) return false;
+  if (Number.isInteger(goal.maxTests) && state.nTests > goal.maxTests) return false;
+  const arr = state.met && state.met[crit];
+  return Array.isArray(arr) && arr.length > 0 && arr.every(Boolean);
+}
+
+/** Grade a prediction: truth and guess are equal-length arrays of values; returns { right, total, wrong: [indices] }. */
+export function gradePrediction(truth, guess) {
+  const wrong = [];
+  truth.forEach((t, i) => { if ((guess[i] ?? '') !== (t ?? '')) wrong.push(i); });
+  return { right: truth.length - wrong.length, total: truth.length, wrong };
 }

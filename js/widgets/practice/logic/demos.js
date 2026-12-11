@@ -75,12 +75,35 @@ export const YOYO_DEMO = {
 };
 
 // ACB1: a constructor calls a polymorphic method that the subclass overrides.
+// `ctor: true`: the call under test is the constructor of whichever actual type is chosen.
 export const ACB_DEMO = {
   start: 'D()',
+  ctor: true,
   initiallyDefined: [],
   classes: [
     { name: 'C', parent: null, methods: { 'C()': { seq: ['call:f', 'def:C.state'] }, f: { seq: ['def:C.state'] } } },
     { name: 'D', parent: 'C', methods: { 'D()': { seq: ['call:super()', 'def:D.x'] }, f: { seq: ['use:D.x'] } } },
+  ],
+};
+
+// State definition anomaly (book Fig. 7.5): Y overrides m() and forgets to define W.v.
+// W::run() is a template method that makes the valid call sequence m(); n().
+export const SDA_DEMO = {
+  start: 'run',
+  classes: [
+    { name: 'W', parent: null, methods: { run: { calls: ['m', 'n'] }, m: { defs: ['W.v'] }, n: { uses: ['W.v'] } } },
+    { name: 'X', parent: 'W', methods: { n: { uses: ['W.v'], defs: ['X.x'] } } },
+    { name: 'Y', parent: 'W', methods: { m: { defs: ['Y.w'] } } },
+  ],
+};
+
+// SDIH: Y declares its own v (hiding W.v); Y::m() defines Y.v, the inherited W::n() still reads W.v.
+export const SDIH_DEMO = {
+  start: 'run',
+  classes: [
+    { name: 'W', parent: null, methods: { run: { calls: ['m', 'n'] }, m: { defs: ['W.v'] }, n: { uses: ['W.v'] } } },
+    { name: 'X', parent: 'W', methods: { n: { uses: ['W.v'], defs: ['X.x'] } } },
+    { name: 'Y', parent: 'W', methods: { m: { defs: ['Y.v'] } } },
   ],
 };
 
@@ -113,5 +136,21 @@ export const COUPLING_DEMO = {
     { name: 'B', parent: 'A', methods: { n: { uses: ['A.u'] }, l: { uses: ['A.v'] } } },
     { name: 'C', parent: 'B', methods: { m: { defs: ['A.u'] } } },
     { name: 'D', parent: 'A', methods: { k: { defs: ['A.v'] } } },
+  ],
+};
+
+// A variant where ACDU/APCDU differ from ACS/APC: for type A the coupling set is {A.u, A.v};
+// A.m() defines u at node 1 and v on BOTH branches of an if (nodes 3 and 4: two last-defs).
+// B (overrides n) and C (overrides m) couple only u. Minimum tests: ACS 1, APC 3, ACDU 2, APCDU 4.
+// Locations: 'var@node' (node within the method). `paths`: alternative branches through the method.
+export const DEFUSE_DEMO = {
+  declared: 'A', antecedent: 'm', consequent: 'n',
+  classes: [
+    { name: 'A', parent: null, methods: {
+      m: { defs: ['A.u@1'], paths: [{ label: 'flag true', defs: ['A.v@3'] }, { label: 'flag false', defs: ['A.v@4'] }] },
+      n: { uses: ['A.u@1', 'A.v@2'] },
+    } },
+    { name: 'B', parent: 'A', methods: { n: { uses: ['A.u@1'] } } },
+    { name: 'C', parent: 'B', methods: { m: { defs: ['A.u@1'] } } },
   ],
 };

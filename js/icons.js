@@ -38,6 +38,7 @@ export const icons = {
   download: I('<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>'),
   upload: I('<path d="M12 21V9M7 14l5-5 5 5M4 3h16"/>'),
   reset: I('<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>'),
+  clock: I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   target: I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
   logo: `<svg viewBox="0 0 32 32" width="1em" height="1em" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--accent)"/><path d="M9 21.5 14 16l-5-5.5" fill="none" stroke="var(--bg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21.5" cy="20.5" r="3" fill="var(--accent-2)"/></svg>`,
 };

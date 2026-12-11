@@ -1,5 +1,5 @@
 // lg-xor-determiner — step-by-step derivation of p_c = p_{c=true} ⊕ p_{c=false}.
-import { h, clear, tryLine, errorBox, safeMount, seg, btn, tf } from './dom.js';
+import { h, clear, tryLine, challenge, errorBox, safeMount, seg, btn, tf } from './dom.js';
 import { makeModel, determination } from './criteria.js';
 import { show } from './expr.js';
 import { dnfWords } from './boolfn.js';
@@ -9,6 +9,7 @@ function mountXor(el, cfg, ctx) {
   const st = { src: cfg.predicate || 'a && (b || c)', j: 0, shown: compact ? 99 : 1 };
   clear(el);
   el.appendChild(tryLine(cfg.try || 'choose the clause you want in charge, then step through the derivation. Predict each line before you reveal it.'));
+  if (cfg.challenge) { const ch = challenge(cfg.challenge); if (ch) el.appendChild(ch); }
   if (cfg.editable && !compact) {
     const input = h('input', { class: 'w-lg-input', type: 'text', value: st.src, 'aria-label': 'Predicate', spellcheck: 'false' });
     const apply = () => { st.src = input.value; st.j = 0; st.shown = 1; render(); };

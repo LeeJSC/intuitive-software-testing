@@ -1,7 +1,7 @@
 // lg-transform — predicate transformation issues (book §3.3.1): rewrite a multi-clause
 // `if` into nested single-clause ifs and compare branch coverage of the rewrite with CACC
 // on the original.
-import { h, clear, tryLine, safeMount, seg, btn, tf } from './dom.js';
+import { h, clear, tryLine, challenge, safeMount, seg, btn, tf } from './dom.js';
 import { makeModel, check, minimalSet } from './criteria.js';
 
 /** Decision tree; mode 'simplified' stops when the rest is constant and skips irrelevant clauses. */
@@ -34,6 +34,7 @@ function mountTransform(el, cfg, ctx) {
   const st = { mode: cfg.version === 'expanded' ? 'expanded' : 'simplified', picks: new Set(Array.isArray(cfg.picks) ? cfg.picks : []) };
   clear(el);
   el.appendChild(tryLine(cfg.try || 'tick rows until every branch of the rewritten (nested) version is covered. Then look at the CACC verdict for the original single <code>if</code>.'));
+  if (cfg.challenge) { const ch = challenge(cfg.challenge); if (ch) el.appendChild(ch); }
   const body = h('div', { class: 'w-lg-body' });
   el.appendChild(body);
   function render() {

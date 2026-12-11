@@ -1,10 +1,17 @@
 // isp-combinator: edit an input domain model, pick a combination strategy (ACoC, ECC, PWC, TWC,
 // BCC, MBCC), see the generated tests, the size formula, a pair-coverage heatmap, constraints,
 // and which other criteria the generated set happens to satisfy (subsumption, live).
+// Optional (backward-compatible) extras:
+//   mode: 'build' | build: true  — a "Build it yourself" view: the learner appends test rows and the
+//                                  badges / heatmap judge which criteria the hand-made set satisfies;
+//   goal: { criterion, t?, max?, text? } — goal line for the build view (e.g. PWC in at most 6 tests);
+//   fault: { when: [[ci, bi], ...], label?, hidden? } — a planted interaction fault that fails only
+//                                  when all listed blocks meet in one test; shows "caught by" per criterion;
+//   challenge: ['step', ...]      — a numbered challenge strip at the top.
 import { h, clear, safeMount, tryLine, colorClass, storageGet, storageSet } from './ui.js';
 import {
   CRITERIA, CRITERION_NAMES, normalizeModel, generate, formula, requirementCount, pairCounts, pairKey,
-  forbiddenPairs, satisfies, makeChecker,
+  forbiddenPairs, satisfies, makeChecker, normalizeFault, faultHits, faultCatch, normalizeTests, goalStatus,
 } from './combinatorics.js';
 import { PRESETS } from './presets.js';
 
@@ -12,6 +19,8 @@ export const combinatorDemo = { preset: 'triangle', criterion: 'PWC', presets: [
 
 const MAX_ROWS = 300;
 const MAX_HEAT_BLOCKS = 32;
+const MAX_BUILT = 60;
+const narrowScreen = () => { try { return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 480px)').matches; } catch { return false; } };
 
 function cloneRaw(src) {
   return {
@@ -30,7 +39,12 @@ function mountCombinator(el, config, ctx) {
   const startPreset = PRESETS[config.preset] ? config.preset : null;
   const fromConfig = Array.isArray(config.chars) ? { chars: config.chars, constraints: config.constraints || [] } : null;
   const initialRaw = cloneRaw(fromConfig || PRESETS[startPreset || 'abc']);
-  normalizeModel(initialRaw); // validate early: a bad config renders an error
+  const initialModel = normalizeModel(initialRaw); // validate early: a bad config renders an error
+  if (config.fault) normalizeFault(initialModel, config.fault);
+  const buildable = config.mode === 'build' || config.build === true;
+  const goal = config.goal && typeof config.goal === 'object' ? config.goal : null;
+  if (goal && goal.criterion && !CRITERIA.includes(goal.criterion)) throw new Error(`goal: unknown criterion ${goal.criterion}`);
+  const challenge = Array.isArray(config.challenge) ? config.challenge.map(String).slice(0, 6) : [];
 
   const editable = config.editable !== false;
   const show = { heatmap: true, constraints: true, compare: true, ...(config.show || {}) };
@@ -41,7 +55,11 @@ function mountCombinator(el, config, ctx) {
     preset: saved && saved.preset !== undefined ? saved.preset : (fromConfig ? null : startPreset || 'abc'),
     crit: saved && allowed.includes(saved.crit) ? saved.crit : (allowed.includes(config.criterion) ? config.criterion : allowed[0]),
     t: saved && saved.t ? saved.t : Number(config.t) || 2,
-    heat: saved && typeof saved.heat === 'boolean' ? saved.heat : config.heatmap !== false && !ctx.inDrawer,
+    heat: saved && typeof saved.heat === 'boolean' ? saved.heat : config.heatmap !== false && !ctx.inDrawer && !narrowScreen(),
+    view: buildable ? (saved && (saved.view === 'build' || saved.view === 'gen') ? saved.view : (config.mode === 'build' ? 'build' : 'gen')) : 'gen',
+    built: saved && Array.isArray(saved.built) ? saved.built : [],
+    pick: saved && Array.isArray(saved.pick) ? saved.pick : [],
+    revealed: !!(saved && saved.revealed),
   };
   try { normalizeModel(state.raw); } catch { state.raw = initialRaw; }
 
@@ -55,7 +73,15 @@ function mountCombinator(el, config, ctx) {
     clear(root);
     let model;
     try { model = normalizeModel(state.raw); } catch (e) { root.appendChild(h('div.w-isp-error', null, String(e.message))); model = null; }
-    root.appendChild(tryLine(config.try || 'Pick a criterion and watch the test set change. Then edit blocks, pick base choices (click a block under BCC/MBCC) or add a constraint, and see how the count and the pair coverage react.'));
+    root.appendChild(tryLine(config.try || (state.view === 'build'
+      ? 'Build your own test set: choose one block per characteristic and add the row. The badges and the pair map show which criteria your set satisfies.'
+      : 'Pick a criterion and watch the test set change. Then edit blocks, pick base choices (click a block under BCC/MBCC) or add a constraint, and see how the count and the pair coverage react.')));
+    if (challenge.length) root.appendChild(h('div.w-isp-challenge', null, h('b', null, 'Challenge'), h('ol', null, challenge.map((x) => h('li', null, x)))));
+    if (buildable) {
+      const seg = h('div.w-isp-seg.w-isp-views', { role: 'group', 'aria-label': 'view' });
+      [['build', 'Build it yourself'], ['gen', 'Generate with a criterion']].forEach(([v, lab]) => seg.appendChild(h('button', { type: 'button', class: state.view === v ? 'is-on' : '', 'aria-pressed': String(state.view === v), onclick: () => { state.view = v; persist(); render(); } }, lab)));
+      root.appendChild(h('div.w-isp-toolbar', null, seg));
+    }
 
     // ---- preset bar
     if (presetIds.length) {
@@ -69,6 +95,12 @@ function mountCombinator(el, config, ctx) {
       root.appendChild(h('button.w-isp-btn', { type: 'button', onclick: () => setRaw(cloneRaw(initialRaw), fromConfig ? null : (startPreset || 'abc')) }, 'reset the model'));
       return;
     }
+    let fault = null;
+    if (config.fault) {
+      try { fault = normalizeFault(model, config.fault); } catch { root.appendChild(h('div.w-isp-notebox', null, 'The planted fault no longer fits the edited model, so it is switched off. Reset the model to bring it back.')); }
+    }
+    if (fault) root.appendChild(faultPanel(fault));
+    if (state.view === 'build') { renderBuild(model, fault); return; }
 
     // ---- criterion bar
     const critBar = h('div.w-isp-seg.w-isp-crits', { role: 'group', 'aria-label': 'coverage criterion' });
@@ -106,7 +138,8 @@ function mountCombinator(el, config, ctx) {
     notes.forEach((n) => root.appendChild(h('div.w-isp-notebox', { class: n.kind === 'bad' ? 'is-bad' : 'is-warn' }, n.text)));
 
     // ---- tests table
-    if (res.tests) root.appendChild(testTable(model, res));
+    if (res.tests) root.appendChild(testTable(model, res, fault));
+    if (fault && res.tests) root.appendChild(caughtByRow(model, fault));
 
     // ---- satisfies (live subsumption)
     if (res.tests && show.compare) root.appendChild(satisfiesRow(model, res.tests));
@@ -217,11 +250,11 @@ function mountCombinator(el, config, ctx) {
   }
 
   // ---------------- test table
-  function testTable(model, res) {
+  function testTable(model, res, fault) {
     const tests = res.tests;
     const meta = res.meta || null;
     const table = h('table.w-isp-table.w-isp-tests');
-    table.appendChild(h('thead', null, h('tr', null, h('th', null, '#'), model.chars.map((c) => h('th', null, c.name)), meta ? h('th', null, 'role') : null)));
+    table.appendChild(h('thead', null, h('tr', null, h('th', null, '#'), model.chars.map((c) => h('th', null, c.name)), meta ? h('th', null, 'role') : null, fault ? h('th', null, 'result') : null)));
     const tb = h('tbody');
     tests.slice(0, MAX_ROWS).forEach((t, r) => {
       const m = meta ? meta[r] : null;
@@ -234,7 +267,8 @@ function mountCombinator(el, config, ctx) {
           return h('td', { class: `${varied ? 'is-varied' : ''} ${repaired ? 'is-repaired' : ''}`, title: varied ? 'varied from the base test' : repaired ? 'changed to satisfy a constraint' : null },
             h('span.w-isp-dot', { class: colorClass(b) }), blk.label, blk.value !== null && blk.value !== blk.label ? h('span.w-isp-val', null, ` ${blk.value}`) : null);
         }),
-        m ? h('td.w-isp-muted', null, m.role === 'base' ? `base ${model.chars.some((c) => c.base.length > 1) && state.crit === 'MBCC' ? m.baseIndex + 1 : ''}` : m.repaired ? 'varied + repaired' : 'varied') : null));
+        m ? h('td.w-isp-muted', null, m.role === 'base' ? `base ${model.chars.some((c) => c.base.length > 1) && state.crit === 'MBCC' ? m.baseIndex + 1 : ''}` : m.repaired ? 'varied + repaired' : 'varied') : null,
+        fault ? resultCell(t, fault) : null));
     });
     table.appendChild(tb);
     const wrap = h('div.w-isp-scroll', null, table);
@@ -243,10 +277,100 @@ function mountCombinator(el, config, ctx) {
     return wrap;
   }
 
-  // ---------------- satisfies row
-  function satisfiesRow(model, tests) {
+  // ---------------- planted fault
+  function resultCell(test, fault) {
+    const fails = faultHits(test, fault);
+    return h('td', { class: fails ? 'w-isp-fail' : 'w-isp-pass' }, fails ? '✗ FAILS' : 'pass');
+  }
+  function faultPanel(fault) {
+    const shown = !fault.hidden || state.revealed;
+    return h('div.w-isp-fault', null,
+      h('b', null, 'Planted fault: '),
+      shown ? fault.label : 'the program fails for one specific combination of blocks. Which criteria\'s tests trigger it?',
+      fault.hidden && !state.revealed ? h('button.w-isp-btn.w-isp-btn-ghost', { type: 'button', onclick: () => { state.revealed = true; persist(); render(); } }, 'reveal the trigger') : null);
+  }
+  function caughtByRow(model, fault) {
+    const row = h('div.w-isp-sat', null, h('span.w-isp-muted', null, 'Generated sets that catch this fault: '));
+    for (const r of faultCatch(model, fault, allowed, state.t)) {
+      row.appendChild(h('span.w-isp-badge', { class: r.caught ? 'is-ok' : 'is-bad', title: r.caught ? `${r.failing.length} of ${r.size} tests fail` : `none of its ${r.size} tests triggers the fault` },
+        r.caught ? '✓ ' : '✗ ', r.crit, h('small', null, ` ${r.failing.length}/${r.size}`)));
+    }
+    return row;
+  }
+
+  // ---------------- build-it-yourself view
+  function renderBuild(model, fault) {
     const Q = model.chars.length;
-    const row = h('div.w-isp-sat', null, h('span.w-isp-muted', null, 'This test set also satisfies: '));
+    const checker = makeChecker(model);
+    const tests = normalizeTests(model, state.built);
+    const pick = model.chars.map((c, ci) => (Number.isInteger(state.pick[ci]) && state.pick[ci] < c.blocks.length ? state.pick[ci] : 0));
+    state.pick = pick; // the selects below edit this array in place
+    const goalCrit = goal && goal.criterion ? goal.criterion : null;
+    // base choices matter for the BCC / MBCC badges: let the learner set them
+    const saveCrit = state.crit;
+    state.crit = goalCrit === 'MBCC' ? 'MBCC' : 'BCC';
+    root.appendChild(charEditor(model));
+    state.crit = saveCrit;
+    if (show.constraints && !ctx.inDrawer && model.constraints.length) root.appendChild(constraintEditor(model));
+
+    if (goal) {
+      const g = goalStatus(model, tests, goal);
+      const what = goal.text || `Satisfy ${CRITERION_NAMES[g.crit]} Coverage${g.max ? ` with at most ${g.max} tests` : ''}.`;
+      const status = g.ok ? 'Goal reached ✓' : !g.satisfied ? `${g.covered} of ${g.required} requirements met so far` : !g.within ? `${g.crit} satisfied, but with ${tests.length} tests — can you do it in ${g.max}?` : `${g.infeasible} test(s) break a constraint`;
+      root.appendChild(h('div.w-isp-goal', { class: g.ok ? 'is-ok' : '' }, h('b', null, 'Goal: '), what, h('div', null, status)));
+    }
+
+    // composer: one select per characteristic, then "add test"
+    const msg = h('span.w-isp-muted', { 'aria-live': 'polite' });
+    const comp = h('div.w-isp-composer');
+    model.chars.forEach((c, ci) => {
+      comp.appendChild(h('label.w-isp-pickc', null, h('span', null, c.name),
+        h('select', { 'aria-label': `block of ${c.name} for the new test`, onchange: (e) => { pick[ci] = Number(e.target.value); persist(); } },
+          c.blocks.map((b, bi) => h('option', { value: String(bi), selected: pick[ci] === bi ? 'selected' : null }, b.label)))));
+    });
+    const add = () => {
+      const row = pick.slice();
+      if (tests.length >= MAX_BUILT) { msg.textContent = `At most ${MAX_BUILT} tests.`; return; }
+      if (tests.some((x) => x.join(',') === row.join(','))) { msg.textContent = 'That test is already in your set.'; return; }
+      state.built = [...tests, row]; persist(); render();
+    };
+    comp.appendChild(h('button.w-isp-btn', { type: 'button', onclick: add }, '+ add test'));
+    comp.appendChild(h('button.w-isp-btn.w-isp-btn-ghost', { type: 'button', disabled: tests.length ? null : 'disabled', onclick: () => { state.built = []; persist(); render(); } }, 'clear all'));
+    comp.appendChild(msg);
+    root.appendChild(comp);
+
+    // the learner's table
+    const table = h('table.w-isp-table.w-isp-tests');
+    table.appendChild(h('thead', null, h('tr', null, h('th', null, '#'), model.chars.map((c) => h('th', null, c.name)), fault ? h('th', null, 'result') : null, h('th', null, h('span.w-isp-sr', null, 'remove')))));
+    const tb = h('tbody');
+    tests.forEach((t, r) => {
+      const bad = !checker.feasible(t);
+      tb.appendChild(h('tr', { class: bad ? 'is-missed' : '', title: bad ? 'breaks a constraint' : null },
+        h('td.w-isp-muted', null, String(r + 1)),
+        t.map((b, c) => { const blk = model.chars[c].blocks[b]; return h('td', null, h('span.w-isp-dot', { class: colorClass(b) }), blk.label, blk.value !== null && blk.value !== blk.label ? h('span.w-isp-val', null, ` ${blk.value}`) : null); }),
+        fault ? resultCell(t, fault) : null,
+        h('td', null, h('button.w-isp-btn.w-isp-btn-ghost', { type: 'button', 'aria-label': `remove test ${r + 1}`, onclick: () => { state.built = tests.filter((_, i) => i !== r); persist(); render(); } }, '✕'))));
+    });
+    table.appendChild(tb);
+    const wrap = h('div.w-isp-scroll', null, table);
+    if (!tests.length) wrap.appendChild(h('p.w-isp-note', null, 'No tests yet — pick a block for each characteristic above and press "+ add test".'));
+    root.appendChild(h('div.w-isp-big', null, h('b', null, String(tests.length)), tests.length === 1 ? ' test in your set' : ' tests in your set'));
+    root.appendChild(wrap);
+    if (fault && tests.length) {
+      const n = tests.filter((t) => faultHits(t, fault)).length;
+      root.appendChild(h('div.w-isp-notebox', { class: n ? '' : 'is-bad' }, n ? `Your set catches the planted fault: ${n} test(s) fail.` : 'Your set does not trigger the planted fault — every test passes.'));
+    }
+    if (show.compare) root.appendChild(satisfiesRow(model, tests, true));
+    if (show.heatmap && Q >= 2) {
+      root.appendChild(h('div.w-isp-toolbar', null, h('button.w-isp-btn', { type: 'button', 'aria-expanded': String(state.heat), onclick: () => { state.heat = !state.heat; persist(); render(); } }, state.heat ? 'Hide pair coverage' : 'Show pair coverage heatmap')));
+      if (state.heat) root.appendChild(heatmap(model, tests));
+    }
+  }
+
+  // ---------------- satisfies row
+  function satisfiesRow(model, tests, own = false) {
+    const Q = model.chars.length;
+    const row = h('div.w-isp-sat', null, h('span.w-isp-muted', null, own ? 'Your test set satisfies: ' : 'This test set also satisfies: '));
     const items = [['ECC'], ['PWC'], ['TWC', 3], ['BCC'], ['MBCC'], ['ACoC']];
     for (const [c, t] of items) {
       if (c === 'TWC' && Q < 4) continue; // t = 3 with 3 chars is ACoC

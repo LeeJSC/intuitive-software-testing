@@ -152,7 +152,7 @@ function onClick(e) {
     e.preventDefault();
     if (a.classList.contains('clink-missing')) { toast('That refresher is coming soon.'); return; }
     const inDrawer = !!a.closest('.drawer');
-    openPeek(a.getAttribute('data-c'), { push: inDrawer });
+    openPeek(a.getAttribute('data-c'), { push: inDrawer, from: inDrawer ? null : a });
     return;
   }
   const hrefAttr = a.getAttribute('href') || '';

@@ -58,9 +58,16 @@ function mountFsm(el, config, ctx) {
     events.innerHTML = '';
     T.forEach((t, i) => {
       if (t.from !== cur) return;
+      if (t.blocked) {
+        const b = button(t.guard ? `${t.event} [${t.guard}]` : t.event, () => {}, { title: `guard false here: ${t.blocked}`, class: 'is-ghost' });
+        b.disabled = true;
+        events.appendChild(b);
+        events.appendChild(h('span', { class: 'w-graphs-muted' }, ` blocked: ${t.blocked}`));
+        return;
+      }
       events.appendChild(button(t.guard ? `${t.event} [${t.guard}]` : t.event, () => { seq = [...seq, i]; cur = t.to; update(); }, { title: tname(i) }));
     });
-    if (!events.childNodes.length) events.appendChild(h('span', { class: 'w-graphs-muted' }, 'No transitions leave this state — end the test.'));
+    if (!T.some((t) => t.from === cur)) events.appendChild(h('span', { class: 'w-graphs-muted' }, 'No transitions leave this state — end the test.'));
     seqLine.textContent = seq.length ? `This test: ${seq.map((i) => T[i].event).join(' → ')}` : 'This test: (empty)';
     testsBox.innerHTML = '';
     if (!tests.length) testsBox.appendChild(h('span', { class: 'w-graphs-muted' }, 'none yet'));
@@ -69,7 +76,7 @@ function mountFsm(el, config, ctx) {
     covBox.innerHTML = '';
     covBox.append(
       bar('State coverage (NC)', cov.states.size, states.length),
-      bar('Transition coverage (EC)', cov.trans.size, T.length),
+      bar('Transition coverage (EC)', cov.trans.size, cov.live.length),
       bar('Transition-pair coverage (EPC)', cov.prs.size, cov.pairs.length));
     const missing = cov.pairs.filter(([x, y]) => !cov.prs.has(`${x},${y}`));
     if (missing.length && missing.length <= 14) covBox.appendChild(h('div', { class: 'w-graphs-muted' }, `Pairs still missing: ${missing.map(([x, y]) => `${T[x].event}·${T[y].event} (via ${lab(T[x].to)})`).join('; ')}`));

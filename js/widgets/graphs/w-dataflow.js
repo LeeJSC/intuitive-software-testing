@@ -18,6 +18,13 @@ function mountDataflow(el, config, ctx) {
   let hover = null;
 
   el.appendChild(tryLine(config.try || 'pick a variable, tick some tests, and compare how many requirements All-Defs, All-Uses and All-du-Paths ask for. Hover a du-path to see it in the code and on the graph.'));
+  // optional numbered challenge strip: { steps: [text], goal: { var, criterion, maxTests } }
+  const ch = config.challenge && Array.isArray(config.challenge.steps) ? config.challenge : null;
+  const chStatus = h('span', { class: 'w-graphs-muted', 'aria-live': 'polite' });
+  if (ch) {
+    el.appendChild(h('div', { class: 'w-graphs-challenge' }, h('b', null, 'Challenge '), chStatus,
+      h('ol', null, ...ch.steps.map((t) => h('li', null, String(t))))));
+  }
   const top = h('div', { class: 'w-graphs-main' });
   const pre = h('pre', { class: 'w-graphs-code' });
   const lineEls = P.code.map((line, i) => { const ln = h('span', { class: 'w-graphs-cl' }, h('span', { class: 'w-graphs-ln' }, String(i + 1).padStart(2, ' ')), ` ${line}`); pre.append(ln, '\n'); return ln; });
@@ -81,6 +88,11 @@ function mountDataflow(el, config, ctx) {
     summary.append(h('div', { class: 'w-graphs-tri' },
       ...[['ADC', 'All-Defs', 'one du-path per def', adc], ['AUC', 'All-Uses', 'one du-path per def–use pair', auc], ['ADUPC', 'All-du-Paths', 'every du-path', adupc]].map(([k, name, what, arr]) => h('div', { class: `w-graphs-tri-c ${k === crit ? 'is-on' : ''} ${arr.every(Boolean) ? 'is-done' : ''}` },
         h('b', null, `${k}  ${cnt(arr)}`), h('div', { class: 'w-graphs-muted' }, `${name}: ${what}`)))));
+    if (ch && ch.goal) {
+      const done = C.dataflowGoalMet(ch.goal, { v, crit, nTests: idxOf.length, met: { ADC: adc, AUC: auc, ADUPC: adupc } });
+      chStatus.textContent = done ? '— done!' : '';
+      chStatus.className = done ? 'w-graphs-badge is-ok' : 'w-graphs-muted';
+    }
     // table of du-paths for v, grouped by def, then pair
     table.innerHTML = '';
     const tbl = h('table', { class: 'w-graphs-table' });

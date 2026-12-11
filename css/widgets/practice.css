@@ -116,3 +116,16 @@
 .w-prc-rel { stroke: var(--muted); stroke-width: 1; }
 .w-prc-miss { fill: var(--bad) !important; font-weight: 700; font-size: 13px; }
 .w-prc-tick { font-size: 10px; fill: var(--muted) !important; }
+/* Phone layout: tables marked .w-prc-stack turn each row into a card (labels come from data-th). */
+@media (max-width: 480px) {
+  .w-prc-table.w-prc-stack thead { display: none; }
+  .w-prc-table.w-prc-stack, .w-prc-table.w-prc-stack tbody, .w-prc-table.w-prc-stack tr, .w-prc-table.w-prc-stack td { display: block; width: 100%; box-sizing: border-box; }
+  .w-prc-table.w-prc-stack tr { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: .4rem; }
+  .w-prc-table.w-prc-stack td { border: 0; border-bottom: 1px solid var(--border); }
+  .w-prc-table.w-prc-stack td[data-th]::before { content: attr(data-th) ": "; font-weight: 600; font-family: var(--font-sans); color: var(--muted); }
+}
+.w-prc.is-compact .w-prc-table.w-prc-stack thead { display: none; }
+.w-prc.is-compact .w-prc-table.w-prc-stack, .w-prc.is-compact .w-prc-table.w-prc-stack tbody, .w-prc.is-compact .w-prc-table.w-prc-stack tr, .w-prc.is-compact .w-prc-table.w-prc-stack td { display: block; width: 100%; box-sizing: border-box; }
+.w-prc.is-compact .w-prc-table.w-prc-stack tr { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: .4rem; }
+.w-prc.is-compact .w-prc-table.w-prc-stack td { border: 0; border-bottom: 1px solid var(--border); }
+.w-prc.is-compact .w-prc-table.w-prc-stack td[data-th]::before { content: attr(data-th) ": "; font-weight: 600; font-family: var(--font-sans); color: var(--muted); }

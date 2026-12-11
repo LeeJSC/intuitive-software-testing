@@ -20,6 +20,10 @@ function mountPrime(el, config, ctx) {
   steps.push({ kind: 'optimise' });
   let k = 0;
   let hover = null;
+  // optional predict mode: before a level's marks (or the screening) are shown, the learner commits a guess
+  const predict = !!config.predict;
+  const guesses = new Map(); // step index -> array of guesses
+  const checked = new Set(); // step indices whose guesses were checked
 
   el.appendChild(tryLine(config.try || 'press <b>Next</b> to grow simple paths one edge at a time. Hover any path to see it on the graph. <b>!</b> = cannot be extended, <b>*</b> = a cycle.'));
   const main = h('div', { class: 'w-graphs-main' });
@@ -59,12 +63,30 @@ function mountPrime(el, config, ctx) {
       explain.innerHTML = lv.length === 0 ? 'Start with every node on its own: the paths of length 0.'
         : lv.length === 1 ? 'Extend each unmarked path by every successor of its last node. Length-1 paths are just the edges.'
           : 'Extend every unmarked path of the previous length by each successor that keeps it simple (a node already in the path is only allowed if it closes a cycle back to the first node).';
+      const guessing = predict && st.upto > 0 && !checked.has(k);
       for (let i = 0; i <= st.upto; i++) {
         const l = run.levels[i];
         const row = h('div', { class: `w-graphs-plevel ${i === st.upto ? 'is-new' : 'is-old'}` }, h('span', { class: 'w-graphs-plen' }, `length ${l.length}:`));
+        if (i === st.upto && predict && st.upto > 0) {
+          const gs = guesses.get(k) || l.paths.map(() => '');
+          guesses.set(k, gs);
+          const grade = checked.has(k) ? C.gradePrediction(l.paths.map((e) => e.mark || ''), gs) : null;
+          l.paths.forEach((e, j) => {
+            if (!guessing) { row.appendChild(pathChip(e.path, e.mark, grade && grade.wrong.includes(j) ? 'is-dropped' : 'is-prime')); return; }
+            const b = h('button', { type: 'button', class: 'w-graphs-pchip', title: 'click to cycle your guess: no mark, !, *' }, fp(e.path), h('b', { class: 'w-graphs-pmark' }, ` ${gs[j] || '·'}`));
+            b.addEventListener('click', () => { gs[j] = gs[j] === '' ? '!' : gs[j] === '!' ? '*' : ''; update(); });
+            b.addEventListener('mouseenter', () => { hover = e.path; paint(); }); b.addEventListener('mouseleave', () => { hover = null; paint(); });
+            row.appendChild(b);
+          });
+          listBox.appendChild(row);
+          if (guessing) listBox.appendChild(h('div', { class: 'w-graphs-toolbar' }, h('span', { class: 'w-graphs-muted' }, 'Predict first: click each new path to mark it ! (stuck at the end), * (a cycle) or leave it unmarked. '), button('Check my marks', () => { checked.add(k); update(); })));
+          else if (grade) listBox.appendChild(h('div', { class: `w-graphs-msg ${grade.wrong.length ? 'is-warn' : 'is-ok'}` }, grade.wrong.length ? `${grade.right} of ${grade.total} marks right; the red chips show the correct mark.` : `All ${grade.total} marks right!`));
+          continue;
+        }
         l.paths.forEach((e) => row.appendChild(pathChip(e.path, e.mark)));
         listBox.appendChild(row);
       }
+      if (guessing) { explain.innerHTML += ' Make your guesses below, then check them.'; return; }
       const stopped = lv.paths.filter((e) => e.mark).length;
       if (stopped) explain.innerHTML += ` Marked paths stop growing: <b>!</b> means no successor can be added (${lv.paths.filter((e) => e.mark === '!').length} here), <b>*</b> means the path is already a cycle (${lv.paths.filter((e) => e.mark === '*').length}).`;
       if (st.upto === run.levels.length - 1) explain.innerHTML += ' Nothing can grow any further — the enumeration has ended.';

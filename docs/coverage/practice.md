@@ -33,16 +33,16 @@ Modules (main path): `practice-integration` (order 60), `practice-regression` (6
 | §7.1.2 Yo-yo graph | 237–240 | `yo-yo-graph` (widget `prc-yoyo`) |
 | §7.1.2 Table 7.1 OO faults overview | 240 | `oo-fault-types` |
 | §7.1.2 ITU (inconsistent type use, Stack/Vector) | 240–242 | `itu-fault` |
-| §7.1.2 SDA, SDIH, SDI, IISD | 241–244 | `state-definition-faults` |
+| §7.1.2 SDA, SDIH, SDI, IISD | 241–244 | `state-definition-faults` (widget `prc-yoyo`, presets `sda`, `sdih`; IISD shown in code with the breaking method) |
 | §7.1.2 ACB1, ACB2, IC | 244–246 | `construction-faults` (widget `prc-yoyo`, preset `acb`) |
 | §7.1.2 SVA | 246–247 | `state-visibility-anomaly` |
 | §7.1.2 Testing inheritance, polymorphism and dynamic binding (type family, i-def / i-use) | 247–249 | `oo-coupling-dataflow` |
-| §7.1.2 Analyzing polymorphic paths (coupling sequences, binding triples, Table 7.5) | 249–254 | `coupling-sequences` (widget `prc-coupling`) |
-| §7.1.2 OO testing criteria (Defs 7.52–7.56) | 254–256 | `oo-coupling-criteria` (widget `prc-coupling`) |
+| §7.1.2 Analyzing polymorphic paths (coupling sequences and sets, indirect-def / transmission / indirect-use sub-paths, transmission sets, Table 7.4 coupling paths, binding triples Table 7.5) | 249–254 | `coupling-sequences` (worked example: numbered Java code, coupling path traced for types B and A, predicted for C, exercise for a new class; widget `prc-coupling`) |
+| §7.1.2 OO testing criteria (Defs 7.52–7.56) | 254–256 | `oo-coupling-criteria` (widget `prc-coupling`: book preset for ACS/APC, `defuse` preset with two coupling variables and two last-defs where ACDU/APCDU differ; two Catch-it examples) |
 | §7.2 Web applications and web services (issues, deployment, stateless HTTP) | 256–257 | `web-testing` |
 | §7.2.1 Static hypertext web sites (graph of pages, edge coverage) | 257 | `web-testing` (shared widget `gr-graph`, EC) |
 | §7.2.2 Dynamic web apps, client side (action sequences, user session data, bypass testing) | 257–258 | `web-client-side-testing` (widget `prc-bypass`) |
-| §7.2.2 Dynamic web apps, server side (connection types, operational transitions, atomic sections) | 258–259 | `web-server-side-testing` |
+| §7.2.2 Dynamic web apps, server side (connection types, operational transitions, atomic sections) | 258–259 | `web-server-side-testing` (atomic-section page P1–P5 with its graph in `gr-graph`, edge-coverage exercise) |
 | §7.2.3 Web services (XML, SOAP, WSDL, UDDI, message grammars) | 260 | `web-services-testing` |
 | §7.3 / §7.3.1 GUIs (functional kinds, FSM, VFSM, CIS, novice GA, event-flow graphs) | 260–262 | `gui-testing` (shared widget `gr-graph`, EPC) |
 | §7.4 Real-time and embedded software (deadlines, periodic/aperiodic/sporadic, offset, WCET, response time) | 262–263 | `real-time-testing` (widget `prc-realtime`) |
@@ -90,14 +90,22 @@ those link to the owning packages' anchors (`edge-coverage`, `cacc`, `all-uses-c
 | `prc-stubs-drivers` | step through top-down vs bottom-up integration, counting stubs and drivers | `stubs-and-drivers` |
 | `prc-cito` | break dependency edges to make the class graph acyclic; cheapest breaks and resulting order | `class-integration-test-order` |
 | `prc-oracle-lab` | four oracle families against buggy sort / sqrt / sine implementations | all five oracle concepts |
-| `prc-yoyo` | trace a call through the yo-yo graph for each actual type; ACB anomaly preset | `yo-yo-graph`, `construction-faults` |
-| `prc-coupling` | binding triples per actual type; ACS / APC satisfaction for a chosen test set | `coupling-sequences`, `oo-coupling-criteria` |
+| `prc-yoyo` | trace a call through the yo-yo graph for each actual type; presets `acb` (constructor of the chosen actual type), `sda`, `sdih` | `yo-yo-graph`, `construction-faults`, `state-definition-faults` |
+| `prc-coupling` | binding triples per test (actual type + branch); per-(type, variable, last def, first use) rows; ACS / APC / ACDU / APCDU verdicts with a minimum-tests goal | `coupling-sequences`, `oo-coupling-criteria` |
 | `prc-bypass` | browser-validated form vs bypass tests sent straight to the server | `web-client-side-testing`, `safety-security-test-strategies` |
 | `prc-realtime` | fixed-priority schedule timeline, response-time analysis, timeliness mutations (exec, interarrival, offset, probe) | the three real-time concepts |
 | `prc-instrumenter` | run instrumented programs: node/edge probes, defCover/useCover, CACC marks | the three instrumentation concepts |
 | `prc-schemata` | metamutant with AOR mutants selected at run time; cost of interpretation vs compilation vs schemata | `mutation-tool-building`, `mutant-schemata` |
 | `prc-testability` | Monte-Carlo estimate of reach × infect × propagate per location; output design and input profile | `testability` |
-| `gr-graph` (graphs package) | static site graph with edge coverage; GUI event-flow graph with edge-pair coverage | `web-testing`, `gui-testing` |
+| `gr-graph` (graphs package) | static site graph with edge coverage; atomic-section graph with edge coverage; GUI event-flow graph with edge-pair coverage | `web-testing`, `web-server-side-testing`, `gui-testing` |
+
+## Notes on depth and accuracy (review-fix round)
+
+- The book states no subsumption relation among ACS, APC, ACDU and APCDU. The lesson presents APCDU ⊇ ACDU, and APCDU ⊇ APC only when every feasible class has a non-empty coupling set (a feasible class that couples nothing is required by APC but not by APCDU); the widget logic follows that reading.
+- ACDU is taught as "every last def of every coupling variable reaches its first use, for the declared type's binding" (no type substitution), following the book's prose before Def. 7.55.
+- The V-model pairing in `lifecycle-late-phases` follows ch. 1 and foundations `testing-levels`: requirements ↔ acceptance, architectural design ↔ system, subsystem design ↔ integration, detailed design ↔ module, implementation ↔ unit.
+- "In practice today" asides (tools named only) are additions beyond the 2008 book: mocking frameworks, CI test selection, property-based and metamorphic testing, static rules for ACB, inheritance-aware test patterns, REST/OpenAPI, scripted GUI tools, JaCoCo, Stryker/PIT, ISO/IEC/IEEE 29119, fuzzing/EvoSuite/KLEE.
+- Several modern-tool statements come from general knowledge, not from the book.
 
 ## Light treatment (by design)
 

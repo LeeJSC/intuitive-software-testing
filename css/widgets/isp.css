@@ -123,3 +123,26 @@ input.w-isp-name { width: 9rem; }
 .w-isp-col { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.5rem 0.7rem; background: var(--surface); min-width: 0; }
 .w-isp-coltitle { font-weight: 700; }
 .w-isp-charlist { margin: 0.3rem 0; padding-left: 1.1rem; font-size: 0.85rem; }
+
+/* combinator: challenge strip, build-it-yourself view, planted fault */
+.w-isp-challenge { margin: 0 0 0.6rem; padding: 0.4rem 0.7rem; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface); font-size: 0.9rem; }
+.w-isp-challenge ol { margin: 0.2rem 0 0; padding-left: 1.3rem; }
+.w-isp-challenge li { margin: 0.1rem 0; }
+.w-isp-goal { margin: 0.5rem 0; padding: 0.4rem 0.7rem; border-radius: var(--radius-sm); border: 1px solid var(--border); border-left: 4px solid var(--accent); background: var(--surface-2); font-size: 0.9rem; }
+.w-isp-goal.is-ok { border-color: var(--ok); background: var(--ok-soft); }
+.w-isp-fault { margin: 0.5rem 0; padding: 0.4rem 0.7rem; border-radius: var(--radius-sm); border-left: 4px solid var(--bad); background: var(--bad-soft); font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; align-items: center; }
+.w-isp-tests td.w-isp-fail { color: var(--bad); font-weight: 700; background: var(--bad-soft); white-space: nowrap; }
+.w-isp-tests td.w-isp-pass { color: var(--muted); }
+.w-isp-composer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.45rem; margin: 0.5rem 0; padding: 0.5rem; border: 1px dashed var(--accent); border-radius: var(--radius-sm); }
+.w-isp-pickc { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.8rem; color: var(--muted); }
+.w-isp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* phones: keep the lab compact; tables scroll inside the widget */
+@media (max-width: 480px) {
+  .w-isp-comb .w-isp-table { font-size: 0.78rem; min-width: 0; }
+  .w-isp-comb .w-isp-table th, .w-isp-comb .w-isp-table td { padding: 0.15rem 0.3rem; }
+  .w-isp-comb .w-isp-name { min-width: 0; width: 100%; }
+  .w-isp-comb .w-isp-summary { gap: 0.4rem; padding: 0.4rem 0.5rem; }
+  .w-isp-comb .w-isp-mono { word-break: break-word; }
+  .w-isp-comb .w-isp-chars { padding: 0.35rem; }
+}

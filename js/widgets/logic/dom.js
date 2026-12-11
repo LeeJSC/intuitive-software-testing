@@ -121,3 +121,11 @@ export function peekLink(ctx, id, text) {
   if (!ctx || typeof ctx.peek !== 'function') return h('span', null, text);
   return h('button', { type: 'button', class: 'w-lg-link', on: { click: () => ctx.peek(id) } }, text);
 }
+
+/** Numbered "Challenge" strip: a short goal list shown under the try line (config key `challenge`). */
+export function challenge(items) {
+  if (!Array.isArray(items) || !items.length) return null;
+  return h('div', { class: 'w-lg-challenge', role: 'note' },
+    h('span', { class: 'w-lg-chtitle' }, 'Challenge'),
+    h('ol', null, items.map((x) => h('li', { html: String(x) }))));
+}

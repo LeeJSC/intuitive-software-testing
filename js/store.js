@@ -47,7 +47,7 @@ export function allKeys() {
 export const persistent = () => !!be();
 
 // ---------------------------------------------------------------- settings
-const SETTINGS_DEFAULT = { theme: 'auto', autolink: true, fontSize: 1, reduceMotion: false, minimap: true };
+const SETTINGS_DEFAULT = { theme: 'auto', autolink: true, fontSize: 1, reduceMotion: false, fitsOpen: false };
 let settingsCache = null;
 export function getSettings() {
   if (!settingsCache) settingsCache = { ...SETTINGS_DEFAULT, ...(rawGet('settings') || {}) };
@@ -77,6 +77,12 @@ function saveProgress() {
 }
 export function onProgress(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
+/** Remember the page for "Continue where you left off" without counting it as visited. */
+export function markLast(id) {
+  const p = getProgress();
+  p.last = { id, ts: Date.now() };
+  saveProgress();
+}
 export function markVisited(id) {
   const p = getProgress();
   const first = !p.visited[id];

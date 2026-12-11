@@ -99,6 +99,26 @@ export function evaluate(ast, env) {
   }
 }
 
+// Java-style short-circuit evaluation (&&, ||, and -> as !a || b skip their right side once the
+// answer is known; ^ and <-> always evaluate both). Returns the set of variable names actually read.
+export function evaluatedVars(ast, env, seen = new Set()) {
+  const ev = (n) => {
+    switch (n.op) {
+      case 'var': seen.add(n.name); return !!env[n.name];
+      case 'const': return n.value;
+      case 'not': return !ev(n.a);
+      case 'and': return ev(n.a) && ev(n.b);
+      case 'or': return ev(n.a) || ev(n.b);
+      case 'imp': return !ev(n.a) || ev(n.b);
+      case 'xor': { const x = ev(n.a); return x !== ev(n.b); }
+      case 'iff': { const x = ev(n.a); return x === ev(n.b); }
+      default: throw new ExprError('bad node ' + n.op, 0);
+    }
+  };
+  ev(ast);
+  return seen;
+}
+
 export function variables(ast, out = []) {
   if (ast.op === 'var') { if (!out.includes(ast.name)) out.push(ast.name); }
   else { if (ast.a) variables(ast.a, out); if (ast.b) variables(ast.b, out); }

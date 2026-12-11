@@ -1,8 +1,8 @@
 // lg-predicate-lab — the centrepiece: truth table, determination, and live verdicts for
 // PC, CC, CoC, GACC, CACC, RACC, GICC, RICC on a predicate of the learner's choice.
-import { h, clear, tryLine, errorBox, safeMount, seg, btn, tf, safeStore, peekLink } from './dom.js';
+import { h, clear, tryLine, challenge, errorBox, safeMount, seg, btn, tf, safeStore, peekLink } from './dom.js';
 import {
-  makeModel, check, determination, requirements, witnesses, minimalSet, explainClause,
+  makeModel, check, determination, requirements, witnesses, minimalSet, explainClause, bestEffortNotes,
   CRITERIA, CRITERION_NAMES,
 } from './criteria.js';
 
@@ -36,6 +36,7 @@ function mountLab(el, cfg, ctx) {
   el.appendChild(tryLine(cfg.try || (cfg.editable
     ? 'type any predicate (use <code>&amp;&amp;</code>, <code>||</code>, <code>!</code>, <code>-&gt;</code>, <code>^</code>, <code>&lt;-&gt;</code>), pick a criterion and a major clause, then tick rows until the verdict turns green.'
     : 'pick a criterion and a major clause, then tick rows of the truth table until every requirement is met.')));
+  if (cfg.challenge) { const ch = challenge(cfg.challenge); if (ch) el.appendChild(ch); }
 
   // ---- editor
   let input; let cinput;
@@ -67,7 +68,9 @@ function mountLab(el, cfg, ctx) {
 
   function build() {
     try {
-      st.model = makeModel(st.src, { names: cfg.names, constraint: st.constraint || undefined, infeasible: cfg.infeasible });
+      // cfg.clauses fixes the column order (e.g. ['a','b','c']) — only for the configured predicate
+      const order = Array.isArray(cfg.clauses) && st.src === cfg.predicate ? cfg.clauses : undefined;
+      st.model = makeModel(st.src, { names: st.src === cfg.predicate ? cfg.names : undefined, clauses: order, constraint: st.constraint || undefined, infeasible: cfg.infeasible });
       st.error = '';
     } catch (e) {
       st.model = null; st.error = e.message;
@@ -155,6 +158,7 @@ function mountLab(el, cfg, ctx) {
       verdict.appendChild(h('div', { class: 'w-lg-trs' }, res.trs.map((t) => h('span', { class: 'w-lg-chip ' + (t.status === 'met' ? 'w-lg-chip-ok' : t.status === 'infeasible' ? 'w-lg-chip-inf' : 'w-lg-chip-no') }, (t.status === 'met' ? '✓ ' : t.status === 'infeasible' ? '– ' : '✗ ') + t.label))));
     }
     if (res.infeasiblePicks.length) verdict.appendChild(h('div', { class: 'w-lg-vline w-lg-muted' }, `Rows ${res.infeasiblePicks.join(', ')} are infeasible and cannot be run.`));
+    for (const note of bestEffortNotes(m, st.crit, [...st.picks])) verdict.appendChild(h('div', { class: 'w-lg-vline w-lg-note' }, note));
     body.appendChild(verdict);
 
     // pairs / witness helper

@@ -1,7 +1,7 @@
 // lg-code-predicates — run a small Java-like method on your inputs, see which predicates
 // are reached (reachability), the internal variables at each decision, which clauses
 // determine each predicate, and build a test set that is checked against PC/CC/CACC/RACC.
-import { h, clear, tryLine, safeMount, seg, btn, tf } from './dom.js';
+import { h, clear, tryLine, challenge, safeMount, seg, btn, tf } from './dom.js';
 import { PROGRAMS, reachableRows } from './programs.js';
 import { makeModel, check, determination } from './criteria.js';
 import { shortNames } from './expr.js';
@@ -30,6 +30,7 @@ function mountCode(el, cfg, ctx) {
 
   clear(el);
   el.appendChild(tryLine(cfg.try || 'enter inputs and run. Reached predicates light up (green = true, red = false). Add runs to your test set and watch the coverage table; aim for the criterion shown.'));
+  if (cfg.challenge) { const ch = challenge(cfg.challenge); if (ch) el.appendChild(ch); }
   const top = h('div', { class: 'w-lg-split' });
   const codeBox = h('div', { class: 'w-lg-code' });
   const panel = h('div', { class: 'w-lg-cpanel' });

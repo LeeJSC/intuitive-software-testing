@@ -29,6 +29,35 @@ const INTEGRATION = [
   { id: 'IREM', name: 'Integration Return Expression Modification', before: 'return base + tax;   // inside price()', after: ['return base - tax;   // AOR on the return', 'return -(base + tax);   // UOI on the return'], why: 'Mutates what leaves the callee so tests must check the value the caller receives.' },
 ];
 
+// "Which test kills it?" for the hand-written integration and OO cards (our own reasoning, RIP style)
+const KILL = {
+  IPVR: 'Reach the call with qty ≠ stock, where price() depends on its first argument, and check total.',
+  IUOI: 'For --qty and -qty: any checked call where the changed argument changes price() (for -qty, qty ≠ 0). For qty++: price() still gets the old value, so only a test that uses or checks qty after the call kills it.',
+  IPEX: 'None — max is symmetric, so this IPEX mutant is equivalent. On a callee where order matters (say subtract), any test with a ≠ b kills it.',
+  IMCD: 'Any test where price(qty, rate) is not 0 and total is checked.',
+  IREM: 'For base − tax: a test with tax ≠ 0. For −(base + tax): a test with base + tax ≠ 0. The returned value must reach a check.',
+  AMC: 'Widening access rarely changes behaviour, so such mutants are often equivalent; narrowing it while another class uses the member makes a stillborn mutant. AMC mostly asks a design question.',
+  HVD: 'A test in which Child\'s and Parent\'s copies of size hold different values and the result depends on which one Child\'s code reads.',
+  HVI: 'A test in which inherited code sets Parent\'s size but a Child method now reads its own new (default) size — for example Parent.size ≠ 0.',
+  OMD: 'Call draw() on an object whose actual type is Child and check something only Child\'s version produces.',
+  OMM: 'A test where the order matters: super.reset() reads or writes state that the moved statement also changes, and that state is checked afterwards.',
+  OMR: 'Call m() on a Stack and check a result that depends on which f() runs.',
+  SKD: 'A test where super.area() and the local area() return different values.',
+  PCD: 'A test whose result depends on a field that super(n) sets differently from the default Parent() constructor.',
+  ATC: 'A test that calls a method the sibling class implements differently, through the mutated object.',
+  DTC: 'Method calls still bind by the actual type, so only a hidden field or an overloaded call resolved by the declared type can differ — a test must hit one of those (or the mutant is stillborn or equivalent).',
+  PTC: 'As for DTC: a test where a hidden field or an overload resolved by the parameter\'s declared type gives a different result inside the method.',
+  RTC: 'A test where the two objects hold different state and the reference is used afterwards.',
+  'OMC-ovl': 'Call the overload whose body was swapped with arguments for which the two bodies give different results.',
+  'OMD-ovl': 'Call the deleted overload: the call now resolves to another overload (if it still compiles), which must behave differently for the test\'s arguments.',
+  'AOC-ovl': 'A test where the overload selected by the new argument order computes a different result.',
+  'ANC-ovl': 'A test where the overload with the other number of arguments computes a different result.',
+  TKD: 'A test where the local or parameter x differs from the field this.x at that point.',
+  SMC: 'Two instances: change the field through one and read it through the other (shared static vs per-object copy).',
+  VID: 'A test that reads the member before anything else assigns it, where the declared initial value differs from the default.',
+  DCD: 'A test that creates the object with new C() and depends on something the user-written constructor sets.',
+};
+
 const OO = [
   { group: 'Information hiding', id: 'AMC', name: 'Access Modifier Change', before: 'private int balance;', after: ['public int balance;', 'protected int balance;', 'int balance;   // package'], why: 'Is the access level right? Killed only when the new level denies access or creates a name clash.' },
   { group: 'Inheritance', id: 'HVD', name: 'Hiding Variable Deletion', before: 'class Child extends Parent { int size; … }', after: ['class Child extends Parent { … }   // Child now uses Parent.size'], why: 'Models forgetting that the child should have its own (hiding) field.' },
@@ -133,6 +162,8 @@ function build(el, cfg) {
     card.appendChild(h('div', { class: 'w-syn-label' }, 'Mutant(s)'));
     card.appendChild(h('pre', { class: 'w-syn-code w-syn-mutlist' }, o.after.map((a) => h('span', { class: 'w-syn-ln' }, a))));
     card.appendChild(h('p', null, h('b', null, 'Why: '), o.why));
+    const kill = KILL[o.group ? o.id + (o.group === 'Overloading' ? '-ovl' : '') : o.id];
+    if (kill) card.appendChild(h('details', { class: 'w-syn-kill' }, h('summary', null, 'Which test kills it? (think first, then open)'), h('p', null, kill)));
     return card;
   }
 

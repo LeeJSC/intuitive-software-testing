@@ -336,3 +336,40 @@ Run it before you finish; your package must have **zero errors** with `--only <p
 - A quiz `answer` that is an array means multi-select.
 - Widgets in peek blocks use the storage key `ist:w:<id>:p<index>`.
 - Dev fixtures: `index.html?fixtures`, `dev/gallery.html?fixtures[&twice][&drawer][&only=<prefix>]`.
+
+## v1.1 additions (review-fix round, 2026-12-10) — frozen
+
+Decided by the orchestrator after the teaching-quality review (`../review/SUMMARY.md`, outside the repo).
+Everything above still holds; these are the only additions.
+
+1. **Quiz per-choice feedback.** `quiz` gains optional `whyNot: [html]`, same length as `choices`.
+   Entry *k* explains why choice *k* is wrong (use `''` for correct choices). Shown under the verdict
+   when the learner selected that wrong choice (single-select) or got that choice wrong (multi-select:
+   selected-but-wrong or missed). Every quiz should get one. The validator checks the length.
+2. **"In practice today" asides.** `callout` with `kind: 'aside'`, `title: 'In practice today'`, ≤ 80 words,
+   tied to the concept it sits in (how the idea shows up in today's tools or practice). Name tools only —
+   **no URLs**, no version-specific claims you are unsure of. Aim for about one per module where it
+   genuinely helps; never more than one per lesson.
+3. **"Catch it" fault examples.** A `predict` block whose `q` starts with `<b>Catch it.</b>`: a tiny
+   faulty program or model, two test sets (one satisfying the weaker criterion, one the stronger), and
+   the question "which set finds the fault?" — the `reveal` names the failing test and why the weaker
+   criterion misses it. Every claim verified with a Node script.
+4. **Notation refresher.** `foundations` adds the refresher concept **`math-notation`** (module
+   `toolkit`, kind `refresher`): Σ, ∏, max/min, |S|, ∈, ⊆, ∪, ∩, ×, tuples, set-builder, ¬ ∧ ∨ ⊕ → ↔,
+   ∀ ∃, with one plain-language reading and one tiny example each. Other packages link to it
+   (`<a data-c="math-notation">`) wherever such notation first appears in a lesson.
+5. **Time estimates** are computed by the shell from content (no schema field).
+6. **Alias ownership** (the shell auto-links the first occurrence, so one term should belong to one concept).
+   General rule: the toolkit refresher keeps general vocabulary; the lesson package keeps technique and
+   criterion names. Specific assignments for the current collisions (the *other* package removes the alias):
+   foundations keeps: short-circuit evaluation, initial node, final node, path length, subpath,
+   activity diagram, nonterminal, start symbol, xml schema, acceptance testing, system testing,
+   intra-method testing, inter-class testing.
+   isp keeps: combinatorial explosion, triangle classification. logic keeps: trityp, internal variable problem.
+   graphs keeps: coupling variable. practice keeps: coverage analysis tool.
+   syntax keeps: selective mutation, mutant sampling, mujava, invalid input testing.
+   Within-package duplicates (unique-cause mcdc in logic; smc in syntax) are resolved by that package.
+   Remove these ordinary-word aliases everywhere: term, contract, deadline, probe, safety, security,
+   cookie, ic, tr, nf, mc, msg.
+7. **Learning-path order is unchanged** (no module reordering, no new main-path modules) — the user has not
+   decided on splitting the Big Picture module.

@@ -94,7 +94,7 @@ export function search(index, query, limit = 12) {
     const score = scoreEntry(e, q, toks);
     if (score > 0) out.push({ ...e, score });
   }
-  // Fallback for multi-word queries (e.g. an "Explain" selection): match any word.
+  // Fallback for multi-word queries (e.g. a "Look up" selection with no concept match): match any word.
   if (!out.length && toks.length > 1) {
     const words = toks.filter((t) => t.length >= 3);
     for (const e of index.entries) {
@@ -123,4 +123,68 @@ export function exactMatch(index, text) {
     }
   }
   return null;
+}
+
+// ---------------------------------------------------------------- "Look up" a selection
+const STOP = new Set('a an the of and or to in on for with by is are be as at it its this that these those from into than then their there which what when how why can not no we you your our if so do does more most each any all one two'.split(' '));
+/** Crude singular form of one normalised word (prime paths → prime path, queries → query). */
+export function stem(w) {
+  if (w.length <= 3 || /(ss|us|is)$/.test(w)) return w;
+  if (/ies$/.test(w)) return w.slice(0, -3) + 'y';
+  if (/(sses|xes|ches|shes|zes)$/.test(w)) return w.slice(0, -2);
+  if (/s$/.test(w)) return w.slice(0, -1);
+  return w;
+}
+const stemPhrase = (s) => norm(s).split(' ').filter(Boolean).map(stem).join(' ');
+
+/** Phrase table for lookUp(), built once from the model. */
+export function buildLookup(model) {
+  const phrases = [];
+  for (const c of model.concepts) {
+    const add = (raw, kind) => {
+      const p = stemPhrase(raw);
+      if (!p) return;
+      // Short aliases (<= 3 chars, e.g. "PPC") only match as written (acronyms), never inside ordinary words.
+      const short = p.replace(/ /g, '').length <= 3;
+      phrases.push({ id: c.id, p, kind, short, raw: String(raw).trim(), words: p.split(' ').length });
+    };
+    add(c.title, 'title');
+    for (const a of c.aliases) add(a, 'alias');
+    add(c.id.replace(/-/g, ' '), 'id');
+  }
+  const hooks = model.concepts.map((c) => ({ id: c.id, words: new Set(stemPhrase(c.hook).split(' ')) }));
+  return { phrases, hooks, titleOf: (id) => model.concept(id)?.title || id };
+}
+
+/**
+ * Best concepts for a selected piece of text, best first: [{ id, score, why }].
+ * Exact title/alias (plural- and case-insensitive) > a title/alias inside the selection (longest first)
+ * > the selection inside a title/alias > all content words found in a concept's hook. [] when nothing fits.
+ */
+export function lookUp(table, text, limit = 6) {
+  const raw = String(text || '').replace(/\s+/g, ' ').trim();
+  const q = stemPhrase(raw);
+  if (!q) return [];
+  const qPad = ` ${q} `;
+  const best = new Map();
+  const put = (id, score, why) => { const o = best.get(id); if (!o || o.score < score) best.set(id, { id, score, why }); };
+  const acronymIn = (alias) => new RegExp(`(^|[^A-Za-z0-9])${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}s?([^A-Za-z0-9]|$)`).test(raw);
+  for (const ph of table.phrases) {
+    if (ph.short) {
+      if (q === ph.p ? acronymIn(ph.raw) || raw.length <= 4 : acronymIn(ph.raw) && /[A-Z]/.test(ph.raw)) put(ph.id, q === ph.p ? 100 : 66 + ph.words, 'acronym');
+      continue;
+    }
+    if (q === ph.p) put(ph.id, ph.kind === 'title' ? 100 : 97, ph.kind);
+    else if (qPad.includes(` ${ph.p} `)) put(ph.id, 70 + Math.min(20, ph.p.length / 2) + 10 * (ph.p.length / q.length), 'inside');
+    else if (q.length >= 4 && ` ${ph.p} `.includes(qPad)) put(ph.id, 60 + 10 * (q.length / ph.p.length), 'part');
+  }
+  if (!best.size) {
+    const words = q.split(' ').filter((w) => w.length >= 3 && !STOP.has(w));
+    if (words.length && words.length <= 6) {
+      for (const hk of table.hooks) if (words.every((w) => hk.words.has(w))) put(hk.id, 30 + words.length, 'hook');
+    }
+  }
+  return [...best.values()]
+    .sort((a, b) => b.score - a.score || table.titleOf(a.id).length - table.titleOf(b.id).length)
+    .slice(0, limit);
 }

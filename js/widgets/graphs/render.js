@@ -36,7 +36,7 @@ export function createGraphView(spec, opts = {}) {
   const slotsY = allFixed ? 4 : Math.max(1, L.layers);
   const maxLabel = Math.max(...nodes.map((n) => nodeSize(n.label).w));
   const unitX = Math.max(UNIT_X, maxLabel + 24);
-  const unitY = UNIT_Y + (showDU ? 14 : 0);
+  const unitY = UNIT_Y + (showDU ? 18 : 0);
   const W = Math.max(240, (slotsX - 1) * unitX + 2 * MARGIN + (maxLabel > 2 * R ? maxLabel / 2 : 0));
   const H = Math.max(110, (slotsY - 1) * unitY + 2 * MARGIN + (showDU ? 18 : 0));
   const P = new Map();
@@ -49,7 +49,7 @@ export function createGraphView(spec, opts = {}) {
   // ---- svg skeleton
   const id = uid('svg');
   const height = Math.max(120, opts.compact ? Math.min(opts.height || 300, 230) : (opts.height || 300));
-  const svg = s('svg', { class: 'w-graphs-svg', viewBox: `0 0 ${W.toFixed(0)} ${H.toFixed(0)}`, preserveAspectRatio: 'xMidYMid meet', role: 'img', 'aria-label': opts.ariaLabel || 'graph', style: `height:${height}px` });
+  const svg = s('svg', { class: 'w-graphs-svg', viewBox: `0 0 ${W.toFixed(0)} ${H.toFixed(0)}`, preserveAspectRatio: 'xMidYMid meet', role: 'img', 'aria-label': opts.ariaLabel || 'graph', style: `height:${height}px;--gw:${W.toFixed(0)}px` });
   const defs = s('defs');
   for (const k of ['', 'on', 'hl', 'ok', 'warn', 'bad', 'dim']) {
     defs.appendChild(s('marker', { id: `${id}-m${k}`, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse', class: `w-graphs-mk ${k ? `w-graphs-mk-${k}` : ''}` },
@@ -151,7 +151,7 @@ export function createGraphView(spec, opts = {}) {
     if (text) {
       lab = s('text', { x: mid.x, y: mid.y - 3, class: 'w-graphs-elabel', 'text-anchor': 'middle' });
       if (e.label) lab.appendChild(s('tspan', { class: 'w-graphs-elabel-t', text: e.label }));
-      if (usesTxt) lab.appendChild(s('tspan', { class: 'w-graphs-du', x: mid.x, dy: e.label ? 11 : 0, text: usesTxt }));
+      if (usesTxt) lab.appendChild(s('tspan', { class: 'w-graphs-du', x: mid.x, dy: e.label ? 12 : 0, text: usesTxt }));
       gLabels.appendChild(lab);
     }
     edgeRecs.push({ i, e, g, pathEl, lab, k });
@@ -176,8 +176,8 @@ export function createGraphView(spec, opts = {}) {
       if (n.defs && n.defs.length) parts.push(`d: ${n.defs.join(',')}`);
       if (n.uses && n.uses.length) parts.push(`u: ${n.uses.join(',')}`);
       if (parts.length) {
-        const t = s('text', { class: 'w-graphs-du', 'text-anchor': 'middle', y: (sh.circle ? R : sh.h / 2) + 12 });
-        parts.forEach((p, j) => t.appendChild(s('tspan', { x: 0, dy: j ? 10 : 0, text: p })));
+        const t = s('text', { class: 'w-graphs-du', 'text-anchor': 'middle', y: (sh.circle ? R : sh.h / 2) + 13 });
+        parts.forEach((p, j) => t.appendChild(s('tspan', { x: 0, dy: j ? 12 : 0, text: p })));
         g.appendChild(t);
       }
     }

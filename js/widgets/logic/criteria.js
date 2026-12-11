@@ -219,6 +219,37 @@ export function minimalSet(model, crit) {
   return chosen.sort((a, b) => a - b);
 }
 
+/**
+ * Best-effort hints (book §3.2.3): when a criterion's requirement is infeasible, its counterpart in a
+ * subsumed criterion should be used instead. Returns plain-text notes for the picked rows:
+ *  - ICC satisfied (feasible part) but PC not: the infeasible "p = T/F" cases fall back to PC.
+ *  - RACC infeasible for a clause whose CACC requirement is feasible: use a CACC pair.
+ */
+export function bestEffortNotes(model, crit, picks) {
+  const notes = [];
+  const rows = [...new Set(picks)].filter((r) => r >= 1 && r <= model.size && model.feasible(r));
+  if ((crit === 'GICC' || crit === 'RICC') && rows.length) {
+    const res = check(model, crit, rows);
+    const pc = check(model, 'PC', rows);
+    if (res.satisfied && res.infeasibleCount && !pc.satisfied) {
+      const miss = pc.trs.filter((t) => t.status === 'unmet').map((t) => t.label);
+      notes.push(`Best effort: ${crit} is met only because its infeasible requirements are skipped, and PC is not met. ` +
+        `Replace them by their PC counterpart — add a row with ${miss.join(' and ')}. (${crit} → PC holds only with this repair.)`);
+    }
+  }
+  if (crit === 'RACC') {
+    const racc = check(model, 'RACC', rows); const cacc = check(model, 'CACC', rows);
+    for (let j = 0; j < model.n; j++) {
+      const r = racc.trs.find((t) => t.clause === j); const c = cacc.trs.find((t) => t.clause === j);
+      if (r && c && r.status === 'infeasible' && c.status !== 'infeasible') {
+        notes.push(`Best effort: RACC is infeasible for ${model.names[j]}, but CACC is not — use a CACC pair for ${model.names[j]} instead` +
+          (c.status === 'met' ? ` (rows ${c.witness[0]} & ${c.witness[1]} do).` : '.'));
+      }
+    }
+  }
+  return notes;
+}
+
 /** Human explanation of the status of clause j under an ACC/ICC criterion for the picked rows. */
 export function explainClause(model, crit, j, picks) {
   const nm = model.names[j];

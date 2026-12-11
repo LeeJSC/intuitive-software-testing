@@ -164,7 +164,7 @@ export function openHelp() {
     const panel = h('div', { class: 'help-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'help-title' },
       h('div', { class: 'help-head' }, h('h2', { id: 'help-title' }, 'Keyboard shortcuts'), close),
       h('dl', { class: 'help-list' }, rows.flatMap(([keys, what]) => [h('dt', null, keys.map((k) => h('kbd', null, k))), h('dd', null, what)])),
-      h('p', { class: 'muted small' }, 'Tip: select any text in a lesson and press “Explain”. Hover an underlined term to preview it.'));
+      h('p', { class: 'muted small' }, 'Tip: select a word, phrase or sentence in a lesson and press “Look up” to open its refresher. Hover an underlined term to preview it.'));
     help = h('div', { class: 'help-root', hidden: true }, h('div', { class: 'help-scrim', onclick: () => closeHelp() }), panel);
     help.addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); e.stopPropagation(); closeHelp(); } });
     help._panel = panel;

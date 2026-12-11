@@ -11,13 +11,15 @@ const PRESETS = {
       { id: 'Apricot', label: 'flavor = Apricot' },
     ],
     tests: [
-      { id: 'b1', label: 'yellow bean #1 (Lemon)', covers: ['Lemon'] },
-      { id: 'b2', label: 'green bean (Pistachio)', covers: ['Pistachio'] },
-      { id: 'b3', label: 'yellow bean #2 (Lemon)', covers: ['Lemon'] },
-      { id: 'b4', label: 'orange bean (Cantaloupe)', covers: ['Cantaloupe'] },
-      { id: 'b5', label: 'white bean (Pear)', covers: ['Pear'] },
-      { id: 'b6', label: 'yellow bean #3 (Apricot)', covers: ['Apricot'] },
+      // Colour only until tasted (selected): you cannot tell Lemon from Apricot by looking (controllability).
+      { id: 'b1', label: 'yellow bean #1', hidden: 'Lemon', covers: ['Lemon'] },
+      { id: 'b2', label: 'green bean', hidden: 'Pistachio', covers: ['Pistachio'] },
+      { id: 'b3', label: 'yellow bean #2', hidden: 'Lemon', covers: ['Lemon'] },
+      { id: 'b4', label: 'orange bean', hidden: 'Cantaloupe', covers: ['Cantaloupe'] },
+      { id: 'b5', label: 'white bean', hidden: 'Pear', covers: ['Pear'] },
+      { id: 'b6', label: 'yellow bean #3', hidden: 'Apricot', covers: ['Apricot'] },
     ],
+    note: 'You only learn a bean’s flavor by tasting it (ticking it). The three yellow beans look alike: which one is Apricot?',
   },
   branches: {
     criterion: 'Branch coverage of classify(int n): every decision must go both ways',
@@ -50,6 +52,7 @@ function mount(el, config, ctx) {
   let reveal = false;
 
   if (cfg.criterion) root.append(h('p', { class: 'w-fnd-crit', html: '<b>Criterion:</b> ' + cfg.criterion }));
+  if (cfg.note) root.append(h('p', { class: 'w-fnd-muted', text: cfg.note }));
   if (cfg.code) root.append(h('pre', { class: 'w-fnd-pre w-fnd-small', text: cfg.code }));
   const cols = h('div', { class: 'w-fnd-cols' });
   const testCol = h('div', { class: 'w-fnd-col' });
@@ -62,6 +65,8 @@ function mount(el, config, ctx) {
   const revealBtn = btn('', () => { reveal = !reveal; render(); }, 'w-fnd-chip');
   tools.append(btn('All tests', () => { tests.forEach((t) => selected.add(t.id)); render(); }, 'w-fnd-chip'), btn('No tests', () => { selected.clear(); render(); }, 'w-fnd-chip'), revealBtn);
 
+  // a test with `hidden` shows that detail only once it is selected (e.g. a bean's flavor after tasting)
+  const shown = (t) => (t.hidden ? (selected.has(t.id) ? `${t.label}: ${t.hidden}` : `${t.label} (not tasted yet)`) : t.label);
   function render() {
     const c = coverage(trs, tests, [...selected]);
     revealBtn.textContent = reveal ? 'Hide infeasible TRs' : 'Reveal infeasible TRs';
@@ -71,7 +76,7 @@ function mount(el, config, ctx) {
       const on = selected.has(t.id);
       testCol.append(h('label', { class: 'w-fnd-toggle' + (on ? ' w-fnd-on' : '') },
         h('input', { type: 'checkbox', checked: on, on: { change: () => { if (on) selected.delete(t.id); else selected.add(t.id); render(); } } }),
-        ' ', t.label));
+        ' ', shown(t)));
     }
     trCol.append(h('h4', { class: 'w-fnd-h', text: `Test requirements TR (${trs.length})` }));
     const ul = h('ul', { class: 'w-fnd-checklist' });
@@ -80,7 +85,7 @@ function mount(el, config, ctx) {
       const ok = by.length > 0;
       const li = h('li', { class: ok ? 'w-fnd-done' : (reveal && tr.infeasible ? 'w-fnd-infeasible' : '') },
         h('span', { class: 'w-fnd-check', text: ok ? '✓' : (reveal && tr.infeasible ? '∅' : '○') }), ' ', tr.label,
-        ok ? h('span', { class: 'w-fnd-muted', text: '  ← ' + by.map((id) => tests.find((t) => t.id === id).label).join(', ') }) : null);
+        ok ? h('span', { class: 'w-fnd-muted', text: '  ← ' + by.map((id) => shown(tests.find((t) => t.id === id))).join(', ') }) : null);
       if (reveal && tr.infeasible) li.append(h('div', { class: 'w-fnd-note', text: 'Infeasible: ' + (tr.why || 'no input can satisfy it.') }));
       ul.append(li);
     }

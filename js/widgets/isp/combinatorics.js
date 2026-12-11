@@ -403,3 +403,76 @@ export function satisfies(model, tests, crit, t = 2) {
   const covered = feasible.filter((x) => have.has(x.key)).length;
   return { ok: covered === feasible.length, covered, required: feasible.length };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Build-it-yourself mode and planted interaction faults (review-fix round, F-isp-02).
+
+/**
+ * Validate a planted fault against a model.
+ * Config: { when: [[ci, bi], ...] (≥ 1 distinct characteristics), label?: string, hidden?: bool }.
+ * The fault fails a test exactly when the test uses every listed block.
+ */
+export function normalizeFault(model, fault) {
+  if (!fault) return null;
+  if (!Array.isArray(fault.when) || !fault.when.length) throw new Error('fault needs a "when" list of [characteristic, block] pairs');
+  const seen = new Set();
+  const when = fault.when.map((p) => {
+    if (!Array.isArray(p) || p.length !== 2) throw new Error('each fault condition is [characteristic, block]');
+    const [c, b] = p;
+    if (!Number.isInteger(c) || c < 0 || c >= model.chars.length) throw new Error(`fault: no characteristic ${c}`);
+    if (!Number.isInteger(b) || b < 0 || b >= model.chars[c].blocks.length) throw new Error(`fault: characteristic ${model.chars[c].name} has no block ${b}`);
+    if (seen.has(c)) throw new Error('fault: each characteristic may appear only once');
+    seen.add(c);
+    return [c, b];
+  });
+  const describe = when.map(([c, b]) => `${model.chars[c].name} = ${model.chars[c].blocks[b].label}`).join(' and ');
+  return { when, label: fault.label ? String(fault.label) : `fails only when ${describe}`, describe, hidden: !!fault.hidden };
+}
+
+/** Does this test trigger the fault? */
+export function faultHits(test, fault) {
+  return !!fault && Array.isArray(test) && fault.when.every(([c, b]) => test[c] === b);
+}
+
+/** For each criterion, generate its test set and report whether it triggers the fault. */
+export function faultCatch(model, fault, crits, t = 2) {
+  const out = [];
+  for (const crit of crits) {
+    let r;
+    try { r = generate(model, crit, t); } catch { continue; }
+    if (!r.tests) continue; // too many to list
+    const failing = r.tests.map((x, i) => (faultHits(x, fault) ? i : -1)).filter((i) => i >= 0);
+    out.push({ crit, caught: failing.length > 0, failing, size: r.tests.length });
+  }
+  return out;
+}
+
+/** Clean a learner-built list of tests: keep only complete, in-range rows; drop duplicates. */
+export function normalizeTests(model, rows) {
+  const Q = model.chars.length;
+  const seen = new Set();
+  const out = [];
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!Array.isArray(r) || r.length !== Q) continue;
+    if (!r.every((b, c) => Number.isInteger(b) && b >= 0 && b < model.chars[c].blocks.length)) continue;
+    const k = r.join(',');
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(r.slice());
+  }
+  return out;
+}
+
+/**
+ * Goal check for build mode. goal = { criterion, t?, max? }.
+ * ok = the tests satisfy the criterion, every test is feasible, and (if max is set) there are at most max tests.
+ */
+export function goalStatus(model, tests, goal) {
+  const crit = CRITERIA.includes(goal && goal.criterion) ? goal.criterion : 'PWC';
+  const s = satisfies(model, tests, crit, (goal && goal.t) || 2);
+  const checker = makeChecker(model);
+  const infeasible = tests.filter((x) => !checker.feasible(x)).length;
+  const max = goal && Number.isInteger(goal.max) && goal.max > 0 ? goal.max : null;
+  const within = max === null || tests.length <= max;
+  return { crit, ok: s.ok && within && infeasible === 0, satisfied: s.ok, within, max, infeasible, covered: s.covered, required: s.required };
+}

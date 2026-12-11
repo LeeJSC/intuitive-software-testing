@@ -1,22 +1,29 @@
 import { h, s, clear, tryLine, segmented, defineWidget, safely } from './dom.js';
 import { checkYoyoConfig, chain, trace, methodColumns } from './logic/yoyo.js';
-import { YOYO_DEMO, ACB_DEMO } from './logic/demos.js';
+import { YOYO_DEMO, ACB_DEMO, SDA_DEMO, SDIH_DEMO } from './logic/demos.js';
+
+// config.preset: 'acb' (constructor calls an overridden method), 'sda' (override skips a definition),
+// 'sdih' (override defines a hiding variable instead); otherwise the book's A/B/C hierarchy or config.classes.
+const PRESETS = { acb: ACB_DEMO, sda: SDA_DEMO, sdih: SDIH_DEMO };
 
 let uid = 0;
 
 function impl(root, config, ctx) {
-  const cfg = config.preset === 'acb' ? { ...ACB_DEMO, ...config } : config.classes ? config : { ...YOYO_DEMO, ...config };
+  const preset = Object.prototype.hasOwnProperty.call(PRESETS, config.preset) ? PRESETS[config.preset] : null;
+  const cfg = preset ? { ...preset, ...config, classes: preset.classes } : config.classes ? config : { ...YOYO_DEMO, ...config };
   checkYoyoConfig(cfg);
   const names = cfg.classes.map((c) => c.name);
   let actual = names.includes(config.actual) ? config.actual : names[names.length - 1];
-  const start = cfg.start || methodColumns(cfg)[0];
+  // Constructor presets start at the chosen actual type's own constructor (choosing C runs C(), not D()).
+  const startFor = (t) => (cfg.ctor ? `${t}()` : cfg.start || methodColumns(cfg)[0]);
+  let start = startFor(actual);
   let shown = 0; let timer = null;
   const mid = `w-prc-yy-${++uid}`;
 
-  root.append(tryLine(`Choose the actual type of the object, then step through the call ${start}${start.endsWith(')') ? '' : '()'}. Watch execution bounce between levels of the hierarchy, and look for uses of state that nobody defined.`));
+  root.append(tryLine(`Choose the actual type of the object, then step through the call ${cfg.ctor ? 'new T() (the constructor of the actual type T)' : `${start}${start.endsWith(')') ? '' : '()'}`}. Watch execution bounce between levels of the hierarchy, and look for uses of state that nobody defined.`));
   const controls = h('div', { class: 'w-prc-row' },
     h('span', { class: 'w-prc-label', text: 'Actual type:' }),
-    segmented(names, actual, (v) => { actual = v; shown = 0; stop(); update(); }, 'actual type'));
+    segmented(names, actual, (v) => { actual = v; start = startFor(v); shown = 0; stop(); update(); }, 'actual type'));
   const stepBtn = h('button', { type: 'button', class: 'w-prc-btn', on: { click: () => { stop(); shown = Math.min(shown + 1, total()); update(); } } }, 'Step ▶');
   const playBtn = h('button', { type: 'button', class: 'w-prc-btn', on: { click: () => (timer ? stop() : play()) } }, 'Play');
   const allBtn = h('button', { type: 'button', class: 'w-prc-btn', on: { click: () => { stop(); shown = total(); update(); } } }, 'Show all');
@@ -43,7 +50,7 @@ function impl(root, config, ctx) {
       const visited = new Map(); evs.forEach((e) => { const k = `${e.cls}::${e.method}`; if (!visited.has(k)) visited.set(k, e.step + 1); });
       const bad = new Set(evs.filter((e) => e.undefinedUses.length).map((e) => `${e.cls}::${e.method}`));
       clear(svgWrap);
-      const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'w-prc-svg', role: 'img', 'aria-label': `yo-yo graph for actual type ${actual}` },
+      const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'w-prc-svg', role: 'img', 'aria-label': `yo-yo graph for actual type ${actual}: ${shown} of ${cur.events.length} calls shown${cur.anomalies.length && shown >= cur.events.length ? `, ${cur.anomalies.length} anomal${cur.anomalies.length > 1 ? 'ies' : 'y'}` : ''}` },
         s('defs', null,
           s('marker', { id: mid, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, s('path', { d: 'M0,0 L10,5 L0,10 z', fill: 'currentColor' }))));
       rows.forEach((cls, r) => {

@@ -17,6 +17,7 @@ let restoreTo = null;
 let untrap = null;
 let closeTimer = 0;
 let opened = false;
+let lookupInfo = null; // { forId, query, alts } from "Look up"
 
 export function isPeekOpen() { return opened; }
 
@@ -39,15 +40,17 @@ function build() {
   document.body.append(root);
 }
 
-export function openPeek(id, { push = false } = {}) {
+export function openPeek(id, { push = false, from = null, lookup = null } = {}) {
   build();
   hideCard();
   id = String(id);
+  lookupInfo = lookup ? { forId: id, query: String(lookup.query || ''), alts: (lookup.alts || []).filter((a) => a !== id) } : null;
   const wasOpen = isPeekOpen();
   if (!wasOpen) {
     stack = [id];
     opened = true;
-    restoreTo = document.activeElement;
+    // Return focus to the link that opened the drawer (touch browsers do not focus links on tap).
+    restoreTo = from && from.isConnected ? from : document.activeElement;
     clearTimeout(closeTimer);
     root.hidden = false;
     document.documentElement.classList.add('drawer-open');
@@ -122,6 +125,13 @@ function draw() {
   const mod = app.model.moduleOf(id);
   const queue = [];
   const content = h('article', { class: 'peek' });
+  if (lookupInfo && lookupInfo.forId === id) {
+    const q = lookupInfo.query.length > 70 ? `${lookupInfo.query.slice(0, 70)}…` : lookupInfo.query;
+    content.append(h('div', { class: 'peek-lookup' },
+      h('p', { class: 'small muted' }, 'Looked up “', h('span', null, q), '”', lookupInfo.alts.length ? '. Also matches:' : '.'),
+      lookupInfo.alts.length ? h('div', { class: 'chips' }, lookupInfo.alts.map((a) => chip(a))) : null,
+      h('button', { class: 'btn btn-link btn-sm', type: 'button', onclick: () => { const qq = lookupInfo.query; closePeek({ restoreFocus: false }); app.openPalette(qq.slice(0, 60)); } }, icon(icons.search), 'Search instead')));
+  }
   content.append(
     h('div', { class: 'peek-eyebrow' },
       h('span', { class: 'swatch', style: { background: moduleColor(c.module) } }),

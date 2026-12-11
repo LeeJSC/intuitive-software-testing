@@ -15,7 +15,7 @@ Modules: `toolkit-logic` (0), `toolkit-graphs` (1), `toolkit-languages` (2), `to
 | §1.1.1 Testing levels based on software activity (pp. 5–8, Fig. 1.2) | acceptance / system / integration / module / unit; unit vs module definitions; V-model; design tests early; Pentium, Ariane 5, Mars mission; regression testing; OO levels (intra-/inter-method, intra-/inter-class) | `testing-levels` (widget `fnd-v-model`) |
 | §1.1.2 Beizer’s levels based on test process maturity (pp. 8–10) | levels 0–4, spell-checker analogy | `beizer-maturity` (widget `fnd-maturity-ladder`) |
 | §1.1.3 Automation of test activities (p. 10) | cost of testing; revenue vs. excise tasks; benefits of automation; tool support for generation | `test-activities` |
-| Exercises §1.1 | (own exercises, not the book’s) moving from level 2 to 4; specification ambiguity | `beizer-maturity` (exercise), `preconditions-postconditions` (ambiguity pitfall) |
+| Exercises §1.1 | (own exercises, not the book’s) moving from level 2 to 4; specification ambiguity drives tests | `beizer-maturity` (exercise), `preconditions-postconditions` (exercise: five ambiguities of `union`, one test each) |
 | §1.2 Limitations (p. 11) | presence not absence of failures; undecidability of finding all failures; “successful/effective” test | `testing-limits`, `undecidability` |
 | §1.2 Defs 1.1–1.2 (pp. 11–12) | validation, verification, IV&V | `verification-vs-validation` |
 | §1.2 Defs 1.3–1.5 (pp. 12–13) | fault, error, failure; doctor analogy; faults are human design mistakes | `fault-error-failure` |
@@ -32,9 +32,9 @@ Modules: `toolkit-logic` (0), `toolkit-graphs` (1), `toolkit-languages` (2), `to
 | §1.3 Def 1.23 (p. 18) | coverage level; 5/6 example | `coverage-level` |
 | §1.3 infeasibility (p. 18) | infeasible TRs, dead code, undecidability, 100% impossible in practice | `infeasible-test-requirements` |
 | §1.3 two uses of criteria; generators vs recognizers (pp. 18–19) | direct generation vs measurement (“metrics”); generator, recognizer; decidability; tools | `generator-vs-recognizer` |
-| §1.3 Def 1.24 subsumption (pp. 19–20) | flavor/color/starts-with-C; superset vs many-to-one mapping; branch ⇒ statement | `subsumption` (widget `fnd-subsumption`) |
+| §1.3 Def 1.24 subsumption (pp. 19–20) | flavor/color/starts-with-C; superset vs many-to-one mapping; branch ⇒ statement; “Catch it”: a fault branch coverage finds and statement coverage misses | `subsumption` (widget `fnd-subsumption`) |
 | §1.3.1 Infeasibility and subsumption (p. 20) | Interaction criterion, Fruits/Nuts, Pistachio; replacing infeasible TRs | `subsumption`, `infeasible-test-requirements` |
-| §1.3.2 Characteristics of a good coverage criterion (pp. 20–21) | three issues; subsumption is rough; cost/benefit | `good-criterion-traits` |
+| §1.3.2 Characteristics of a good coverage criterion (pp. 20–21) | three issues; subsumption is rough; cost/benefit; “Catch it”: edge coverage misses a two-decision fault | `good-criterion-traits` |
 | Exercises §1.3 | (own exercises) subsumption does not imply fault detection; other ways to compare criteria | `subsumption`, `good-criterion-traits` |
 | §1.4 Older terminology (pp. 21–22), Defs 1.25–1.26 | black-box, white-box | `black-box-white-box` |
 | §1.4 Defs 1.27–1.28 | top-down, bottom-up; OO class graphs with cycles | `top-down-bottom-up` |
@@ -57,12 +57,13 @@ Chapter 1 defines no named criteria from the List of Criteria. It uses illustrat
 
 | Refresher id | Background idea | Used by (book) |
 |---|---|---|
-| `sets` | notation, ×, partitions | §1.3 (TR), §2.1 (graph def), Ch. 4 (blocks) |
+| `math-notation` | cheat sheet: Σ, ∏, max/min, x<sub>i</sub>, \|S\|, ∈ ⊆ ∪ ∩ − ×, tuples, set-builder, ¬ ∧ ∨ ⊕ → ↔, ∀ ∃ (SPEC v1.1 §4) | formulas in §1.3 (TR, coverage), §2.1, §2.7.4, Ch. 3, §4.2 (∏ B<sub>i</sub>, 1 + Σ(B<sub>i</sub> − 1), max B<sub>i</sub>) |
+| `sets` | notation, ×, tuples, partitions | §1.3 (TR), §2.1 (graph def), Ch. 4 (blocks) |
 | `boolean-logic` | ¬ ∧ ∨ → ⊕ ↔, precedence, predicate/clause | Ch. 3 (§3.1 notation) |
 | `truth-tables` | rows, 2ⁿ, book row order | Ch. 3 |
 | `logical-equivalences` | De Morgan, distribution, absorption, xor | §3.1 (“usual rules of boolean algebra, not reviewed”), §3.2.4 |
 | `implication` | →, contrapositive, ↔ / iff | §3.1, definitions throughout |
-| `short-circuit-evaluation` | && / || semantics | §3.1, §3.2.3, §3.3 |
+| `short-circuit-evaluation` | && / \|\| semantics; truth table with a “not evaluated” column | §3.1, §3.2.3, §3.3 |
 | `counting-combinations` | product rule, 2ⁿ, C(n,k), explosion | §2.7.4, Ch. 3, §4.2 |
 | `directed-graphs` | N, N₀, N<sub>f</sub>, E | §2.1 |
 | `graph-paths-and-cycles` | path, length, cycle, simple path | §2.1–2.2 |
@@ -73,7 +74,7 @@ Chapter 1 defines no named criteria from the List of Criteria. It uses illustrat
 | `finite-state-machines` | states, events, guards, actions | §2.5.2, §3.5 |
 | `xml-basics` | well-formed vs valid, schemas | §5.5, §7.2.3 |
 | `undecidability` | halting problem; consequences | §1.2, §1.3, Ch. 5 (equivalent mutants) |
-| `java-essentials` | arrays, loops, %, ==, static | all code examples |
+| `java-essentials` | arrays, loops, %, ==, static; operators at a glance (arithmetic, relational, conditional vs bitwise, shift `<< >> >>>`, compound assignment, unary, ternary); switch fall-through, do-while, break/continue | all code examples; Ch. 2 CFGs; §5.2.2 mutation operators (AOR, ROR, COR, SOR, LOR, ASR, UOI/UOD) |
 | `variables-and-scope` | locals/fields, pass-by-value, aliasing, def/use | §2.2.2, §2.3.2, §2.4.2 |
 | `call-stack` | frames, caller/callee, actual/formal params | §2.4 (call graphs, coupling) |
 | `program-state` | variables + PC | §1.2 |
@@ -90,3 +91,16 @@ Chapter 1 defines no named criteria from the List of Criteria. It uses illustrat
 - **Real-world disasters** (Pentium, Ariane 5, Mars mission) are summarised in a few sentences each, enough to anchor the testing-level argument.
 - **Formal criteria** named in passing (branch/statement/call coverage) are only previewed; they are owned by the graphs package (`edge-coverage`, `node-coverage`, `call-graphs`). The `fnd-subsumption` “graphs” preset previews book Fig. 2.15 (verified in `_tests.mjs`).
 - **Course order** deliberately differs from the book (input space before graphs); `four-structures` explains this.
+
+## Review-fix round (v1.1) notes
+
+- **Core vs context.** Module membership and order are unchanged (SPEC v1.1 §7). Eleven Big Picture lessons are marked
+  “Context lesson: skim on a first pass” (`testing-vs-debugging`, `observability-controllability`, `test-activities`,
+  `testing-levels`, `verification-vs-validation`, `beizer-maturity`, `generator-vs-recognizer`, `good-criterion-traits`,
+  `black-box-white-box`, `top-down-bottom-up`, `static-vs-dynamic-testing`); `why-test` names the core thread.
+- **Definitions are paraphrased** (“in our words”); only the short Def. 1.6 is quoted, with attribution.
+- **“In practice today” asides** (tools named, no URLs): `undecidability` (static analysers), `junit-basics`
+  (JUnit 5, `@ParameterizedTest`, CI), `rip-model` (mutation tools), `coverage-level` (coverage tools and CI gates),
+  `generator-vs-recognizer` (coverage tools vs test generators).
+- `test-activities` notes that the criteria-based vs human-based split is made explicit in the book’s later edition.
+- Claims added in this round are verified by a script (outside the repo) and, for widget logic, by `_tests.mjs`.

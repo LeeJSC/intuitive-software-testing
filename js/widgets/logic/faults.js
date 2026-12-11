@@ -1,6 +1,6 @@
 // lg-fault-hunter — inject a DNF fault (Table 3.8 classes), hunt it with test points, and
 // compare how IC, UTPC and CUTPNFP test sets fare against every fault class.
-import { h, s, clear, tryLine, safeMount, seg, btn, tf, dnfNode, uid } from './dom.js';
+import { h, s, clear, tryLine, challenge, safeMount, seg, btn, tf, dnfNode, uid } from './dom.js';
 import {
   parseDnf, negationDnf, generateFaults, FAULT_CLASSES, FAULT_EDGES, dnfMinimalSet, detectionByClass,
   pointText, dnfFn, minimality,
@@ -52,6 +52,7 @@ function mountFaults(el, cfg, ctx) {
 
   clear(el);
   el.appendChild(tryLine(cfg.try || 'inject a hidden fault, then tick test points until one exposes it (the faulty output differs from f). Then compare which criterion guarantees catching which fault class.'));
+  if (cfg.challenge) { const ch = challenge(cfg.challenge); if (ch) el.appendChild(ch); }
   el.appendChild(h('div', { class: 'w-lg-pred' }, h('span', { class: 'w-lg-muted' }, 'f = '), dnfNode(d.terms, vars),
     minim.minimal ? null : h('span', { class: 'w-lg-note w-lg-warn' }, ' (not minimal DNF — results may surprise)')));
   const hunt = h('div', { class: 'w-lg-section' });

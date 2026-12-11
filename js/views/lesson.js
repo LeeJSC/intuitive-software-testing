@@ -6,7 +6,9 @@ import { href } from '../router.js';
 import { renderBlocks } from '../blocks.js';
 import { finalizeContent } from '../render.js';
 import { chip, masteryPill, moduleColor } from '../links.js';
-import { markVisited, mastery, setAssessment, getSettings, setSetting, MASTERY_LABEL } from '../store.js';
+import { markVisited, markLast, mastery, setAssessment, getSettings, setSetting, MASTERY_LABEL } from '../store.js';
+import { conceptMinutes, fmtMinutes } from '../timing.js';
+import { timeOf } from './common.js';
 import { conceptGraph, wireHover } from '../graphview.js';
 import { notFoundView } from './notfound.js';
 
@@ -16,7 +18,7 @@ export function lessonView(main, route, scope) {
   if (!c) return notFoundView(main, route, scope, `There is no lesson called “${route.id}” (yet).`);
   const mod = model.moduleOf(c.id);
   const pos = mod ? mod.concepts.indexOf(c.id) : -1;
-  markVisited(c.id);
+  markLast(c.id);
   document.title = `${c.title} · Intuitive Software Testing`;
 
   const queue = [];
@@ -36,17 +38,18 @@ export function lessonView(main, route, scope) {
     h('h1', { class: 'lesson-title', tabindex: '-1' }, c.title),
     c.hook ? h('p', { class: 'lede', html: c.hook }) : null);
   const meta = h('div', { class: 'lesson-meta' });
+  const mins = conceptMinutes(c);
+  const modLeft = mod && mod.part === 'path' ? timeOf(mod.concepts.filter((id) => id !== c.id)) : null;
+  meta.append(h('span', {
+    class: 'badge badge-time',
+    title: `Estimated time for reading plus the hands-on parts.${modLeft && modLeft.left > 0 ? ` After this, about ${modLeft.leftText.replace('~', '')} of unvisited lessons remain in this module.` : ''}`,
+  }, icon(icons.clock), fmtMinutes(mins)));
   if (c.bookRef) meta.append(h('span', { class: 'badge badge-book', title: 'Where this lives in Ammann & Offutt' }, icon(icons.book), `Book ${c.bookRef}`));
   const pillSlot = h('span', null, masteryPill(c.id));
   meta.append(pillSlot,
     h('a', { class: 'badge badge-link', href: href('map', null, { c: c.id }), title: 'See this concept on the knowledge map' }, icon(icons.map), 'On the map'));
   head.append(meta);
-  if (c.prereqs.length) {
-    head.append(h('div', { class: 'prereqs' },
-      h('span', { class: 'label' }, 'Builds on'),
-      h('div', { class: 'chips' }, c.prereqs.map((p) => chip(p))),
-      h('span', { class: 'muted small prereq-hint' }, 'Click any to refresh it without leaving.')));
-  }
+  if (c.prereqs.length) head.append(prereqRow(c));
   article.append(head);
 
   // mini-map
@@ -78,6 +81,30 @@ export function lessonView(main, route, scope) {
   article.append(pager(c));
   main.append(article);
   finalizeContent(article, { selfId: c.id, queue });
+
+  // Count the lesson as visited only once the learner engages: any interaction
+  // in the lesson, reaching the takeaways, or a minute on the page (F-ux-03).
+  if (mastery(c.id) === 'unseen') {
+    let done = false;
+    const visit = () => {
+      if (done) return;
+      done = true;
+      markVisited(c.id);
+      if (mastery(c.id) === 'seen') { clear(pillSlot); pillSlot.append(masteryPill(c.id)); }
+    };
+    const onAct = (e) => { if (!e.target.closest || !e.target.closest('.crumbs, .pager')) visit(); };
+    scope.on(article, 'pointerdown', onAct);
+    scope.on(article, 'keydown', onAct);
+    scope.on(article, 'input', onAct);
+    const timer = setTimeout(visit, 60000);
+    scope.add(() => clearTimeout(timer));
+    const end = article.querySelector('.takeaways, .assess');
+    if (end && typeof IntersectionObserver === 'function') {
+      const io = new IntersectionObserver((ents) => { if (ents.some((en) => en.isIntersecting)) visit(); });
+      io.observe(end);
+      scope.add(() => io.disconnect());
+    }
+  }
 
   // keyboard [ / ] for prev/next
   const { prev, next } = model.neighbors(c.id);
@@ -136,6 +163,30 @@ function pager(c) {
   return h('nav', { class: 'pager', 'aria-label': 'Lesson navigation' }, card(prev, 'prev'), card(next, 'next'));
 }
 
+/** Direct prereqs as chips, plus not-yet-started prereqs of those (depth 2) behind a toggle (F-ux-08). */
+function prereqRow(c) {
+  const model = app.model;
+  const direct = c.prereqs.filter((p) => model.concept(p));
+  const seen = new Set([c.id, ...direct]);
+  const deeper = [];
+  for (const p of direct) for (const pp of model.concept(p).prereqs) {
+    if (!seen.has(pp) && model.concept(pp)) { seen.add(pp); if (mastery(pp) === 'unseen') deeper.push(pp); }
+  }
+  const more = deeper.length ? h('div', { class: 'chips prereq-more', hidden: true }, deeper.map((p) => chip(p))) : null;
+  const toggle = deeper.length ? h('button', {
+    class: 'btn btn-link btn-sm prereq-toggle', type: 'button', 'aria-expanded': 'false',
+    onclick: () => { more.hidden = !more.hidden; toggle.setAttribute('aria-expanded', String(!more.hidden)); toggle.textContent = more.hidden ? `+${deeper.length} earlier` : 'Fewer'; },
+  }, `+${deeper.length} earlier`) : null;
+  if (toggle) toggle.title = 'Ideas these build on that you have not opened yet';
+  return h('div', { class: 'prereqs' },
+    h('span', { class: 'label' }, 'Builds on'),
+    h('div', { class: 'chips' }, direct.map((p) => chip(p)), toggle),
+    more,
+    h('span', { class: 'muted small prereq-hint' }, 'Open any to refresh it without leaving.'));
+}
+
+const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
+
 function miniMap(c, deps) {
   const model = app.model;
   const ids = new Set([c.id]);
@@ -145,13 +196,22 @@ function miniMap(c, deps) {
   }
   for (const d of deps.slice(0, 8)) ids.add(d);
   const details = h('details', { class: 'minimap' });
-  if (getSettings().minimap) details.open = true;
-  details.addEventListener('toggle', () => setSetting('minimap', details.open));
+  // Collapsed by default so the hook and first idea fill the first screen (F-ux-02).
+  if (getSettings().fitsOpen && !narrow()) details.open = true;
+  details.addEventListener('toggle', () => { if (!narrow()) setSetting('fitsOpen', details.open); });
   const box = h('div', { class: 'minimap-canvas' });
   let built = false;
   const build = () => {
     if (built) return;
     built = true;
+    if (narrow()) {
+      // Phones: a readable list instead of a tiny graph.
+      const before = c.prereqs.filter((p) => model.concept(p));
+      box.classList.add('minimap-list');
+      if (before.length) box.append(h('p', { class: 'label' }, 'Before this'), h('div', { class: 'chips' }, before.map((p) => chip(p))));
+      if (deps.length) box.append(h('p', { class: 'label' }, 'Builds on this'), h('div', { class: 'chips' }, deps.slice(0, 8).map((d) => chip(d))));
+      return;
+    }
     const g = conceptGraph({ ids: [...ids], focusId: c.id, compact: true });
     g.svg.style.maxWidth = '100%';
     g.svg.style.height = 'auto';
@@ -163,7 +223,7 @@ function miniMap(c, deps) {
   details.append(
     h('summary', null, icon(icons.target), h('span', null, 'Where this fits'),
       h('span', { class: 'muted small' }, ` ${c.prereqs.length} before · ${deps.length} after`)),
-    box,
-    h('p', { class: 'minimap-legend muted small' }, 'Left: what this builds on. Right: what builds on it. Click a node to refresh it.'));
+    box);
+  if (!narrow()) details.append(h('p', { class: 'minimap-legend muted small' }, 'Left: what this builds on. Right: what builds on it. Click a node to refresh it.'));
   return details;
 }
