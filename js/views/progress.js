@@ -7,6 +7,7 @@ import { getProgress, resetProgress, exportAll, importAll, persistent } from '..
 import { chip, moduleColor } from '../links.js';
 import { stats, progressBar, timeOf, sideTripPill, plusOptional } from './common.js';
 import { toast } from '../toast.js';
+import { openSync } from '../sync.js';
 
 export function progressView(main) {
   const model = app.model;
@@ -74,7 +75,13 @@ export function progressView(main) {
     model.toolkitModules.length ? h('section', null, h('h2', null, 'Toolkit'), moduleRows(model.toolkitModules)) : null,
     h('section', { class: 'data-actions' },
       h('h2', null, 'Your data'),
-      h('p', { class: 'muted small' }, 'Everything is stored only in this browser (localStorage, keys starting with “ist:”). Nothing is sent anywhere.'),
+      h('div', { class: 'sync-card' },
+        h('div', null, h('h3', null, icon(icons.devices), 'Continue on another device'),
+          h('p', { class: 'muted small' }, 'Move your progress to another browser, phone or computer — and back — with a link or a short code. Merges both ways; no account.')),
+        h('div', { class: 'btn-row' },
+          h('button', { class: 'btn btn-primary', type: 'button', onclick: () => openSync({ tab: 'send' }) }, 'Send to another device'),
+          h('button', { class: 'btn', type: 'button', onclick: () => openSync({ tab: 'receive' }) }, 'I have a code or link'))),
+      h('p', { class: 'muted small' }, 'Everything is stored only in this browser (localStorage, keys starting with “ist:”). Nothing leaves it unless you make a sync link or code.'),
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn', type: 'button', onclick: () => {
           const blob = new Blob([JSON.stringify(exportAll(), null, 2)], { type: 'application/json' });

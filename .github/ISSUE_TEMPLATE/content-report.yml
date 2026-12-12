@@ -1,0 +1,34 @@
+name: Content problem
+description: Something in a lesson is wrong, confusing, mistyped or broken.
+title: "Report: "
+labels: ["content-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve the course. You can also report from inside any lesson with **Report a problem**, which does not need a GitHub account.
+  - type: input
+    id: lesson
+    attributes:
+      label: Lesson
+      description: Lesson title or link (and which part, if you know).
+    validations:
+      required: true
+  - type: input
+    id: kind
+    attributes:
+      label: Kind of problem
+      placeholder: Wrong or misleading / Confusing / Typo or wording / Widget or exercise not working / Something else
+  - type: textarea
+    id: details
+    attributes:
+      label: What is the problem?
+      description: What is wrong, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Technical details
+      description: Browser and screen size, if relevant.
+      render: text

@@ -9,6 +9,7 @@ import { finalizeContent } from './render.js';
 import { chip, humanize, moduleColor } from './links.js';
 import { mastery, setAssessment, MASTERY_LABEL } from './store.js';
 import { hideCard } from './links.js';
+import { openReport } from './report.js';
 
 let root; let panel; let body; let trail; let backBtn; let foot; let titleId = 'drawer-title';
 let stack = [];
@@ -167,6 +168,7 @@ function draw() {
     onLesson
       ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => closePeek() }, 'Back to this lesson')
       : h('a', { class: 'btn btn-primary', href: href('concept', id), onclick: (e) => { e.preventDefault(); closePeek({ restoreFocus: false }); app.navigate(href('concept', id)); } }, 'Open full lesson', icon(icons.next)),
+    h('button', { class: 'btn btn-ghost btn-sm drawer-report', type: 'button', title: 'Report a problem with this refresher', onclick: () => openReport({ conceptId: id, block: c.peek ? 'peek' : null }) }, icon(icons.flag), 'Report'),
     h('span', { class: 'drawer-keys muted small' }, h('kbd', null, 'Esc'), ' close', stack.length > 1 ? [' · ', h('kbd', null, 'Alt'), '+', h('kbd', null, '⌫'), ' back'] : null));
   focusTitle();
 }

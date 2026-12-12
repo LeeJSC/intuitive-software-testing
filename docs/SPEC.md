@@ -401,3 +401,16 @@ The user approved splitting the Big Picture module into a core part and an optio
    Concept ids are unchanged (URLs and links keep working); only `module` fields and module lists change.
    The in-lesson "Context lesson: skim on a first pass" callouts become "Optional side trip" notes.
    This supersedes v1.1 §7 for this one module; all other module order is unchanged.
+
+## v1.3 addition (2026-12-12): sync and anonymous reports — frozen
+
+1. Route `#/sync?d=<snapshot>` or `#/sync?code=<code>`. Snapshot = `{ s:1, app:'ist', at, p:<progress>, w:{ 'w:<cid>:<idx>': state } }`,
+   packed as `'z' + base64url(deflate-raw(JSON))` (`'j'` + base64url(UTF-8) where CompressionStream is missing).
+2. Progress gains `assessTs: { <id>: ms }`, written on every rating change including clears. Merge rules live in
+   `js/synccore.js#mergeProgress` (union visits / newer rating / more quiz attempts / newer `last`).
+3. Short codes: 10 Crockford-base32 chars; topic `ists-` + first 32 hex of SHA-256("ist-sync-topic:"+code); AES-GCM-256 with
+   PBKDF2(code, "ist-sync-v1", 150000, SHA-256); relay messages `ISTS1 <group> <i> <n> <piece>` of ≤ 3000 chars.
+4. Every top-level rendered block carries `data-bi="<index>"`.
+5. Reports: relay message `ISTR1 ` + JSON `{ v:1, c:<conceptId>, k:<kind>, b:<blockIndex|'peek'|null>, q?, d, x?, n }`,
+   kinds `wrong|confusing|typo|broken|other`, ≤ 3900 bytes; validated by `js/relay.js#parseReportMessage` on both ends.
+

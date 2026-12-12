@@ -834,3 +834,53 @@ textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 2px
   #main { padding: 0; }
   .predict-reveal[hidden], .ex-hint[hidden], .ex-solution[hidden] { display: block !important; }
 }
+
+/* ------------------------------------------------------------ modal dialogs: sync + report (v1.3) */
+.modal-root { z-index: 88; }
+.modal.help-panel { width: min(36rem, 100%); font-family: var(--font-sans); }
+.modal-body { display: flex; flex-direction: column; gap: .7rem; margin-top: .6rem; }
+.modal-body h3 { font-size: 1rem; margin: .2rem 0 .5rem; }
+.modal-body .label { margin: .4rem 0 .1rem; display: block; }
+.sync-sec { border-top: 1px solid var(--border); padding-top: .8rem; display: flex; flex-direction: column; gap: .55rem; }
+.sync-field { width: 100%; box-sizing: border-box; font: .92rem/1.4 var(--font-sans); padding: .55rem .7rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+textarea.sync-field { resize: vertical; }
+#sync-link { font: .78rem/1.35 var(--font-mono); word-break: break-all; }
+.sync-field:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sync-recv-form { display: flex; gap: .5rem; flex-wrap: wrap; }
+.sync-recv-form .sync-field { flex: 1 1 14rem; width: auto; font-family: var(--font-mono); letter-spacing: .04em; }
+.sync-code { font: 700 clamp(1.5rem, 6vw, 2.1rem)/1.1 var(--font-mono); letter-spacing: .08em; margin: .1rem 0; color: var(--accent); user-select: all; }
+.sync-out:empty { display: none; }
+.sync-out { display: flex; flex-direction: column; gap: .4rem; }
+.sync-how summary { cursor: pointer; font-size: .85rem; color: var(--muted); }
+.sync-preview { display: flex; flex-direction: column; gap: .45rem; padding: .8rem .9rem; border-radius: var(--radius-sm); background: var(--surface-2); }
+.sync-preview p { margin: 0; }
+.sync-delta { font-weight: 600; }
+.sync-landing { max-width: 40rem; }
+.sync-card { display: flex; justify-content: space-between; align-items: center; gap: .8rem 1.2rem; flex-wrap: wrap; padding: .9rem 1rem; margin-bottom: .8rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.sync-card h3 { display: flex; align-items: center; gap: .4rem; margin: 0 0 .2rem; font-size: 1rem; }
+.sync-card p { margin: 0; }
+.pop-sync { margin-top: .8rem; width: 100%; justify-content: center; }
+
+.report-kinds { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chip-btn { font: 500 .82rem/1.2 var(--font-sans); padding: .4rem .7rem; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.chip-btn:hover { border-color: var(--accent); }
+.chip-btn.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.report-form { display: flex; flex-direction: column; gap: .35rem; }
+.report-form > p { margin: .2rem 0; }
+.report-quote { font-style: italic; }
+.report-alt { align-self: center; }
+.report-ok { display: flex; align-items: center; gap: .4rem; font-weight: 600; color: var(--ok); }
+.report-row { margin: 1.4rem 0 .4rem; font-family: var(--font-sans); }
+.report-row .btn-link { display: inline-flex; align-items: center; gap: .3rem; color: var(--muted); }
+.report-row .btn-link:hover { color: var(--accent); }
+.drawer-report { margin-left: auto; }
+.explain-report { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.explain-report:hover { background: var(--bad-soft); color: var(--text); }
+
+/* per-block "report this part" flag, in the left gutter of a lesson (pointer devices only) */
+.lesson-body { position: relative; }
+.block-flag { position: absolute; left: -2.6rem; top: 0; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .12s; font-size: .95rem; }
+.block-flag.on { opacity: .55; pointer-events: auto; }
+.block-flag:hover, .block-flag:focus-visible { opacity: 1; color: var(--bad); border-color: var(--border); background: var(--surface); }
+@media (max-width: 900px), (pointer: coarse) { .block-flag { display: none; } }
+@media print { .block-flag, .report-row, .drawer-report, .modal-root { display: none !important; } }

@@ -1,0 +1,38 @@
+# Files anonymous "Report a problem" submissions as issues.
+# The site posts each report to a public ntfy topic (ntfy.sh, open source, no account; messages are
+# cached 12 h). This job polls that topic, validates every report against the course content,
+# skips ones already filed, and opens issues with the repository's own GITHUB_TOKEN.
+name: File anonymous content reports
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print what would be filed"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: anon-reports
+  cancel-in-progress: false
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: File new reports
+        run: node tools/relay-reports.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}

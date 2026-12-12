@@ -3,9 +3,10 @@
 //   #/c/<conceptId>    lesson
 //   #/m/<moduleId>     module
 //   #/toolkit  #/map  #/index  #/progress
+//   #/sync?d=<snapshot> | #/sync?code=<code>   bring in progress from another device
 //   optional query: #/map?m=<moduleId>&c=<conceptId>
 
-const SIMPLE = new Set(['toolkit', 'map', 'index', 'progress']);
+const SIMPLE = new Set(['toolkit', 'map', 'index', 'progress', 'sync']);
 
 function dec(s) {
   try { return decodeURIComponent(s); } catch { return s; }

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report without a GitHub account
+    url: https://leejsc.github.io/intuitive-software-testing/
+    about: Open the lesson and use “Report a problem” at the bottom (or select text and press Report).

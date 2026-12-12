@@ -11,6 +11,7 @@ import { conceptMinutes, fmtMinutes } from '../timing.js';
 import { timeOf, sideTripPill } from './common.js';
 import { conceptGraph, wireHover } from '../graphview.js';
 import { notFoundView } from './notfound.js';
+import { openReport, attachBlockFlags } from '../report.js';
 
 export function lessonView(main, route, scope) {
   const model = app.model;
@@ -61,6 +62,7 @@ export function lessonView(main, route, scope) {
   const body = h('div', { class: 'lesson-body' });
   body.append(...renderBlocks(c.body, { concept: c, inDrawer: false, scope, queue, keyPrefix: '' }));
   if (!c.body.length) body.append(h('p', { class: 'muted' }, 'This lesson has no content yet.'));
+  attachBlockFlags(body, c.id, scope);
   article.append(body);
 
   // takeaways
@@ -77,6 +79,9 @@ export function lessonView(main, route, scope) {
   if (c.related.length) {
     article.append(h('section', { class: 'related' }, h('h2', null, 'Related ideas'), h('div', { class: 'chips' }, c.related.map((r) => chip(r)))));
   }
+
+  article.append(h('p', { class: 'report-row' }, h('button', { class: 'btn btn-link btn-sm', type: 'button', onclick: () => openReport({ conceptId: c.id }) }, icon(icons.flag), 'Report a problem with this lesson'),
+    h('span', { class: 'muted small' }, ' · no sign-in needed')));
 
   // pager
   article.append(...pager(c));
@@ -112,7 +117,7 @@ export function lessonView(main, route, scope) {
   scope.on(document, 'keydown', (e) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], .widget')) return;
-    if (document.documentElement.classList.contains('drawer-open') || document.documentElement.classList.contains('palette-open')) return;
+    if (['drawer-open', 'palette-open', 'modal-open'].some((k) => document.documentElement.classList.contains(k))) return;
     if (e.key === '[' && prev) { e.preventDefault(); app.navigate(href('concept', prev)); }
     if (e.key === ']' && next) { e.preventDefault(); app.navigate(href('concept', next)); }
   });

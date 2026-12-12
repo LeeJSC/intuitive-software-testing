@@ -21,9 +21,11 @@ import { mapView } from './views/map.js';
 import { indexView } from './views/azindex.js';
 import { progressView } from './views/progress.js';
 import { notFoundView } from './views/notfound.js';
+import { syncView } from './sync.js';
+import { isModalOpen } from './modal.js';
 
 const PKGS = ['foundations', 'isp', 'graphs', 'logic', 'syntax', 'practice'];
-const VIEWS = { home: homeView, concept: lessonView, module: moduleView, toolkit: toolkitView, map: mapView, index: indexView, progress: progressView, notfound: notFoundView };
+const VIEWS = { home: homeView, concept: lessonView, module: moduleView, toolkit: toolkitView, map: mapView, index: indexView, progress: progressView, sync: syncView, notfound: notFoundView };
 
 // ---------------------------------------------------------------- loading
 async function loadContent(fixtures) {
@@ -165,7 +167,7 @@ function onClick(e) {
 function onKey(e) {
   const typing = isTypingTarget(e.target);
   const inWidget = e.target.closest && e.target.closest('.widget');
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K') && !isModalOpen()) {
     e.preventDefault();
     if (isPaletteOpen()) closePalette(); else openPalette('');
     return;
@@ -180,7 +182,7 @@ function onKey(e) {
     return;
   }
   if (typing || inWidget || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-  if (isPaletteOpen() || isHelpOpen()) return;
+  if (isPaletteOpen() || isHelpOpen() || isModalOpen()) return;
   if (e.key === '/') { e.preventDefault(); openPalette(''); }
   else if (e.key === '?') { e.preventDefault(); openHelp(); }
   else if ((e.key === 't' || e.key === 'T') && !isPeekOpen()) { toggleTheme(); }

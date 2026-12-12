@@ -12,6 +12,9 @@ import * as store from '../js/store.js';
 import fixtures from './fixtures.js';
 import { whyNotEntries } from '../js/blocks.js';
 import { quizIssues, moduleIssues } from '../tools/validate.mjs';
+import * as sync from '../js/synccore.js';
+import * as relay from '../js/relay.js';
+import { safeQuote, issueFor } from '../tools/relay-reports.mjs';
 
 let passed = 0; let failed = 0;
 async function test(name, fn) {
@@ -397,6 +400,133 @@ await test('validator rejects malformed whyNot', () => {
   assert.equal(quizIssues({ ...base, whyNot: 'nope' }).length, 1);
   assert.equal(quizIssues({ ...base, whyNot: ['', 2, 'c'] }).length, 1);
   assert.equal(quizIssues({ ...base, answer: 3 }).length, 1);
+});
+
+
+console.log('sync');
+await test('pack/unpack round-trip (compressed)', async () => {
+  const obj = { a: 'é ✓', n: [1, 2, 3], deep: { x: 'y'.repeat(500) } };
+  const s = await sync.packJSON(obj);
+  assert.equal(s[0], 'z');
+  assert.match(s, /^[A-Za-z0-9_-]+$/);
+  assert.deepEqual(await sync.unpackJSON(s), obj);
+  await assert.rejects(sync.unpackJSON('zAAAA'), /damaged/);
+  await assert.rejects(sync.unpackJSON('hello'), /does not look like/);
+});
+await test('snapshot validates and strips junk', () => {
+  const { snap } = sync.makeSnapshot({ visited: { a: 5, b: 'x' }, assess: { a: 'got', b: 'meh' }, quiz: { 'a:1': { attempts: 2, correct: 1, first: false, last: true } } }, { 'w:a:3': { k: 1 }, bogus: 1 });
+  const r = sync.readSnapshot(JSON.parse(JSON.stringify(snap)));
+  assert.deepEqual(r.p.visited, { a: 5 });
+  assert.deepEqual(r.p.assess, { a: 'got' });
+  assert.deepEqual(Object.keys(r.w), ['w:a:3']);
+  assert.throws(() => sync.readSnapshot({ app: 'other', s: 1 }), /not a progress snapshot/);
+  assert.throws(() => sync.readSnapshot({ app: 'ist', s: 99 }), /newer version/);
+});
+await test('trimWidgets drops the bulkiest first', () => {
+  const { widgets, dropped } = sync.trimWidgets({ 'w:a:1': { s: 'x'.repeat(100) }, 'w:b:1': { s: 'y'.repeat(5000) } }, 1000);
+  assert.deepEqual(Object.keys(widgets), ['w:a:1']); assert.equal(dropped, 1);
+});
+await test('merge: union of visits, later rating wins, more quiz attempts win', () => {
+  const L = { visited: { a: 10, b: 50 }, assess: { a: 'shaky', c: 'got' }, assessTs: { a: 100, c: 100 }, quiz: { 'a:1': { attempts: 3, correct: 1, first: false } }, last: { id: 'b', ts: 50 } };
+  const R = { visited: { b: 70, d: 80 }, assess: { a: 'got' }, assessTs: { a: 200, c: 300 }, quiz: { 'a:1': { attempts: 1, correct: 1, first: true }, 'd:0': { attempts: 1, correct: 0, first: false } }, last: { id: 'd', ts: 80 } };
+  const { progress: m, changes } = sync.mergeProgress(L, R);
+  assert.deepEqual(m.visited, { a: 10, b: 70, d: 80 });
+  assert.equal(m.assess.a, 'got');             // remote rated later
+  assert.equal(m.assess.c, undefined);         // remote cleared it later (tombstone)
+  assert.equal(m.quiz['a:1'].attempts, 3);     // local has more attempts
+  assert.ok(m.quiz['d:0']);
+  assert.deepEqual(m.last, { id: 'd', ts: 80 });
+  assert.deepEqual(changes, { visited: 1, rated: 2, quizzes: 1 });
+  // merging is idempotent and both directions converge
+  assert.deepEqual(sync.mergeProgress(m, R).changes, { visited: 0, rated: 0, quizzes: 0 });
+  assert.deepEqual(sync.mergeProgress(L, R, new Set(['a', 'b'])).changes, { visited: 0, rated: 1, quizzes: 0 });
+  const back = sync.mergeProgress(R, L).progress;
+  assert.deepEqual(back.visited, m.visited); assert.deepEqual(back.assess, m.assess);
+});
+await test('merge: legacy undated ratings are kept, remote fills gaps', () => {
+  const { progress } = sync.mergeProgress({ assess: { a: 'got' } }, { assess: { a: 'new', b: 'shaky' } });
+  assert.equal(progress.assess.a, 'got'); assert.equal(progress.assess.b, 'shaky');
+});
+await test('mergeWidgets never overwrites local state', () => {
+  assert.deepEqual(sync.mergeWidgets({ 'w:a:1': 1 }, { 'w:a:1': 2, 'w:b:1': 3 }), { 'w:b:1': 3 });
+});
+await test('codes: format, normalise look-alikes, reject junk', () => {
+  const c = sync.newCode();
+  assert.equal(c.length, 10); assert.equal(sync.normalizeCode(sync.formatCode(c)), c);
+  assert.equal(sync.normalizeCode('k7qm-4xpa-9b'), 'K7QM4XPA9B');
+  assert.equal(sync.normalizeCode('O1IL-UUUU-00'), '0111VVVV00');
+  assert.equal(sync.normalizeCode('too short'), '');
+  assert.deepEqual(sync.parseSyncInput('https://x.io/site/#/sync?d=zAbC_-1'), { kind: 'link', data: 'zAbC_-1' });
+  assert.deepEqual(sync.parseSyncInput('#/sync?code=K7QM4XPA9B'), { kind: 'code', code: 'K7QM4XPA9B' });
+  assert.deepEqual(sync.parseSyncInput(' k7qm 4xpa 9b '), { kind: 'code', code: 'K7QM4XPA9B' });
+  assert.equal(sync.parseSyncInput('nope'), null);
+  assert.equal(sync.parseSyncInput('not-a-code!'), null);
+});
+await test('seal/open with a code; wrong code fails; topic is stable and opaque', async () => {
+  const obj = { app: 'ist', s: 1, p: { visited: { a: 1 } } };
+  const sealed = await sync.sealForCode('K7QM4XPA9B', obj);
+  assert.deepEqual(await sync.openWithCode('K7QM4XPA9B', sealed), obj);
+  await assert.rejects(sync.openWithCode('K7QM4XPA9C', sealed), /does not match/);
+  const t = await sync.topicFor('K7QM4XPA9B');
+  assert.equal(t, await sync.topicFor('K7QM4XPA9B')); assert.match(t, /^ists-[0-9a-f]{32}$/); assert.ok(!t.includes('K7QM'));
+});
+await test('chunk/join picks the newest complete group', () => {
+  const big = 'x'.repeat(sync.CHUNK * 2 + 5);
+  const a = sync.chunkMessages(big, 'g1').map((message, i) => ({ message, time: 10 + i }));
+  assert.equal(a.length, 3);
+  assert.ok(a.every((m) => new TextEncoder().encode(m.message).length < 4096));
+  const b = sync.chunkMessages('newer', 'g2').map((message) => ({ message, time: 99 }));
+  const partial = sync.chunkMessages('y'.repeat(sync.CHUNK + 1), 'g3').slice(0, 1).map((message) => ({ message, time: 500 }));
+  assert.equal(sync.joinMessages([...a.reverse(), ...partial, { message: 'noise' }]), big);
+  assert.equal(sync.joinMessages([...a, ...b, ...partial]), 'newer');
+  assert.equal(sync.joinMessages([]), null);
+});
+await test('a full-course snapshot fits a few relay messages', async () => {
+  const visited = {}; const quiz = {};
+  for (let i = 0; i < 220; i++) { visited[`concept-number-${i}`] = 1.79e12 + i * 123457; quiz[`concept-number-${i}:3`] = { attempts: 2, correct: 1, first: false, last: true }; }
+  const { snap } = sync.makeSnapshot({ visited, quiz }, {});
+  const sealed = await sync.sealForCode('K7QM4XPA9B', snap);
+  assert.ok(sync.chunkMessages(sealed, 'g').length <= 4, `${sealed.length} chars`);
+});
+
+console.log('reports');
+await test('report message: validation, size cap, round-trip', () => {
+  assert.ok(relay.buildReportMessage({ concept: 'prime-paths', kind: 'wrong', details: 'short' }).error);
+  const ok = relay.buildReportMessage({ concept: 'prime-paths', block: 2, kind: 'typo', quote: 'the qoute', details: 'There is a typo in the second paragraph.', ctx: { screen: '1x1' } });
+  assert.ok(ok.text.startsWith(relay.REPORT_PREFIX));
+  const back = relay.parseReportMessage(ok.text);
+  assert.equal(back.concept, 'prime-paths'); assert.equal(back.block, 2); assert.equal(back.kind, 'typo'); assert.equal(back.quote, 'the qoute');
+  const huge = relay.buildReportMessage({ concept: 'x', kind: 'other', details: '✓'.repeat(5000), quote: '✓'.repeat(900) });
+  assert.ok(new TextEncoder().encode(huge.text).length <= relay.MAX_BODY_BYTES);
+  assert.ok(relay.parseReportMessage(huge.text));
+  for (const bad of ['', 'ISTR1 {', 'ISTR1 {"v":1,"c":"../x","k":"wrong","d":"long enough text"}', 'ISTR1 {"v":1,"c":"a","k":"evil","d":"long enough text"}', 'ISTR1 {"v":1,"c":"a","k":"wrong","d":"long enough text","b":-1}'])
+    assert.equal(relay.parseReportMessage(bad), null, bad);
+});
+await test('issue body neutralises mentions/HTML and carries a dedupe marker', async () => {
+  assert.equal(safeQuote('hi @octocat <img src=x> see #12\nline2'), '> hi @​octocat &lt;img src=x&gt; see #​12\n> line2');
+  const { concepts } = await import('../content/index.js');
+  const c = concepts.find((k) => k.body.length > 2);
+  const r = relay.parseReportMessage(relay.buildReportMessage({ concept: c.id, block: 1, kind: 'wrong', details: 'Ping @someone <b>bold</b>', ctx: { screen: '1×1', evil: 'a\n```b' } }).text);
+  const iss = issueFor('AbCdEf123', r);
+  assert.match(iss.title, new RegExp(`^Wrong or misleading: `));
+  assert.ok(iss.body.includes(`#/c/${c.id}`) && iss.body.includes('Block 2'));
+  assert.ok(iss.body.includes('@\u200bsomeone') && !iss.body.includes('<b>'));
+  assert.ok(iss.body.includes(`<!-- ist-report id:AbCdEf123 hash:${iss.hash} -->`));
+  assert.ok(!/```b/.test(iss.body));
+});
+await test('GitHub fallback URL uses the issue form', () => {
+  const u = new URL(relay.githubIssueUrl({ conceptId: 'prime-paths', title: 'Prime paths', kind: 'confusing', details: 'Hard to follow', quote: 'q' }));
+  assert.equal(u.searchParams.get('template'), 'content-report.yml');
+  assert.match(u.searchParams.get('lesson'), /#\/c\/prime-paths/);
+  assert.match(u.searchParams.get('details'), /^> q\n\nHard to follow$/);
+});
+await test('store: ratings are dated (clears too) for sync', () => {
+  store.setAssessment('zz-sync-test', 'got');
+  const t1 = store.getProgress().assessTs['zz-sync-test'];
+  assert.ok(t1 > 0);
+  store.setAssessment('zz-sync-test', null);
+  assert.equal(store.getProgress().assess['zz-sync-test'], undefined);
+  assert.ok(store.getProgress().assessTs['zz-sync-test'] >= t1);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

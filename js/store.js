@@ -61,7 +61,7 @@ export function setSetting(k, v) {
 }
 
 // ---------------------------------------------------------------- progress
-const emptyProgress = () => ({ v: 1, visited: {}, assess: {}, quiz: {}, last: null });
+const emptyProgress = () => ({ v: 1, visited: {}, assess: {}, assessTs: {}, quiz: {}, last: null });
 let progressCache = null;
 const listeners = new Set();
 export function getProgress() {
@@ -94,6 +94,8 @@ export function markVisited(id) {
 export function setAssessment(id, value) {
   const p = getProgress();
   if (value) p.assess[id] = value; else delete p.assess[id];
+  // Dated, including clears, so syncing two devices keeps the more recent rating.
+  p.assessTs = { ...(p.assessTs || {}), [id]: Date.now() };
   saveProgress();
 }
 export function recordQuiz(key, correct) {
@@ -135,6 +137,23 @@ export function importAll(obj) {
   progressCache = null; settingsCache = null;
   const p = getProgress();
   for (const fn of listeners) { try { fn(p); } catch { /* ignore */ } }
+}
+
+// ---------------------------------------------------------------- sync (see synccore.js)
+/** All widget state entries ("w:<cid>:<idx>" → object). */
+export function widgetEntries() {
+  const out = {};
+  for (const k of allKeys()) if (k.startsWith('w:')) { const v = rawGet(k); if (v != null) out[k] = v; }
+  return out;
+}
+/** Replace progress wholesale (after a merge or a replace) and notify listeners. */
+export function putProgress(p) {
+  progressCache = { ...emptyProgress(), ...p };
+  saveProgress();
+}
+export function putWidgets(entries, { replace = false } = {}) {
+  if (replace) for (const k of allKeys()) if (k.startsWith('w:')) rawRemove(k);
+  for (const [k, v] of Object.entries(entries || {})) if (/^w:/.test(k)) rawSet(k, v);
 }
 
 // ---------------------------------------------------------------- widget storage

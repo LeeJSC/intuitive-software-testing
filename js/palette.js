@@ -7,6 +7,7 @@ import { search, buildLookup, lookUp, moduleSub } from './search.js';
 import { getProgress, mastery } from './store.js';
 import { moduleColor } from './links.js';
 import { escapeHtml, norm } from './util.js';
+import { openReport } from './report.js';
 
 export const PAGES = [
   { id: 'home', title: 'Home — learning path', href: '#/', hook: 'Orientation, continue where you left off, the main path.', aliases: ['start', 'path'] },
@@ -161,6 +162,8 @@ function choose(k, full) {
 // matching concept (title, alias or hook; plural/case-insensitive) opens in the peek drawer with
 // the other matches listed above it. Only when nothing matches does it fall back to the palette.
 let explainBtn = null;
+let reportSelBtn = null;
+let reportSel = null; // { conceptId, block } when the selection is inside a lesson body
 let explainText = '';
 let lookupTable = null;
 const MAX_SELECTION = 300;
@@ -188,7 +191,14 @@ export function initExplain() {
       openPalette(text.length > 60 ? text.slice(0, 60) : text);
     }
   });
-  document.body.append(explainBtn);
+  reportSelBtn = h('button', { class: 'explain-btn explain-report', type: 'button', hidden: true, 'aria-label': 'Report a problem with the selected text', title: 'Report a problem with this text' }, icon(icons.flag), 'Report');
+  reportSelBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  reportSelBtn.addEventListener('click', () => {
+    const r = reportSel; const text = explainText;
+    hideExplain();
+    if (r) openReport({ conceptId: r.conceptId, block: r.block, quote: text });
+  });
+  document.body.append(explainBtn, reportSelBtn);
   let coarse = false;
   try { coarse = window.matchMedia('(pointer: coarse)').matches; } catch { /* ignore */ }
   const check = () => {
@@ -212,10 +222,22 @@ export function initExplain() {
     const top = !coarse && above > 56 ? above : Math.min(window.innerHeight - bh - 8, below);
     explainBtn.style.left = `${left}px`;
     explainBtn.style.top = `${top}px`;
+    // In a lesson body, offer "Report" right next to "Look up" (quote prefilled).
+    const lesson = !node.closest('.drawer') && node.closest('.lesson') && app.route && app.route.name === 'concept';
+    if (lesson) {
+      const blk = node.closest('[data-bi]');
+      reportSel = { conceptId: app.route.id, block: blk && blk.parentElement && blk.parentElement.classList.contains('lesson-body') ? Number(blk.dataset.bi) : null };
+      reportSelBtn.hidden = false;
+      const rw = reportSelBtn.offsetWidth || 80;
+      const l2 = Math.min(window.innerWidth - rw - 8, left + bw + 6);
+      explainBtn.style.left = `${Math.max(8, Math.min(left, l2 - bw - 6))}px`;
+      reportSelBtn.style.left = `${l2}px`;
+      reportSelBtn.style.top = `${top}px`;
+    } else { reportSel = null; reportSelBtn.hidden = true; }
   };
   let t = 0;
   document.addEventListener('selectionchange', () => { clearTimeout(t); t = setTimeout(check, 180); });
   window.addEventListener('scroll', () => { if (!explainBtn.hidden) check(); }, { passive: true, capture: true });
 }
 
-export function hideExplain() { if (explainBtn) explainBtn.hidden = true; }
+export function hideExplain() { if (explainBtn) explainBtn.hidden = true; if (reportSelBtn) reportSelBtn.hidden = true; }

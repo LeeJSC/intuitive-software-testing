@@ -35,7 +35,7 @@ export function renderBlocks(blocks, rc) {
       console.warn('[shell] block render failed', rc.concept && rc.concept.id, i, e);
       el = errorBox(`Could not show block ${i + 1}${b && b.t ? ` (${b.t})` : ''}.`, e && e.message);
     }
-    if (el) out.push(el);
+    if (el) { if (el.nodeType === 1) el.setAttribute('data-bi', String(i)); out.push(el); }
   });
   return out;
 }
