@@ -139,7 +139,7 @@ function draw() {
       mod ? mod.title : '',
       c.kind === 'refresher' ? h('span', { class: 'pill' }, 'Refresher') : null),
     h('h2', { class: 'peek-title', id: titleId, tabindex: '-1' }, c.title),
-    c.hook ? h('p', { class: 'peek-hook', html: c.hook }) : null);
+    c.hook ? h('p', { class: 'peek-hook', html: c.hook }) : '');
   const meta = h('div', { class: 'peek-meta' });
   if (c.bookRef) meta.append(h('span', { class: 'badge badge-book', title: 'Where this lives in the book' }, icon(icons.book), `Book ${c.bookRef}`));
   meta.append(assessMini(id));

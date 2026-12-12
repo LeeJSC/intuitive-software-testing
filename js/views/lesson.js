@@ -37,7 +37,7 @@ export function lessonView(main, route, scope) {
     h('div', { class: 'eyebrow lesson-eyebrow' }, h('span', { class: 'swatch', style: { background: moduleColor(c.module) } }),
       c.kind === 'refresher' ? 'Toolkit refresher' : (mod ? mod.title : 'Lesson')),
     h('h1', { class: 'lesson-title', tabindex: '-1' }, c.title),
-    c.hook ? h('p', { class: 'lede', html: c.hook }) : null);
+    c.hook ? h('p', { class: 'lede', html: c.hook }) : '');
   const meta = h('div', { class: 'lesson-meta' });
   if (mod && mod.optional) meta.append(h('a', { class: 'badge badge-side', href: href('module', mod.id), title: 'Not a stop on the main learning path: take it any time, or skip it for now.' }, 'Optional side trip'));
   const mins = conceptMinutes(c);

@@ -119,7 +119,7 @@ function drawSettings() {
     toggle('Auto-link terms', 'Underline known concepts in lessons for one-click refreshers.', st.autolink, (v) => { setSetting('autolink', v); app.rerender({ keepScroll: true }); }),
     toggle('Reduce motion', 'Turn off animations and transitions.', st.reduceMotion, (v) => { setSetting('reduceMotion', v); applySettings(); }),
     h('button', { class: 'btn btn-sm pop-sync', type: 'button', onclick: () => { closeSettings(false); import('./sync.js').then((m) => m.openSync()); } }, icon(icons.devices), 'Continue on another device…'),
-    app.fixtures ? h('p', { class: 'pop-note' }, 'Fixture mode — showing development data. ', h('a', { href: location.pathname }, 'Load real content')) : null);
+    app.fixtures ? h('p', { class: 'pop-note' }, 'Fixture mode — showing development data. ', h('a', { href: location.pathname }, 'Load real content')) : '');
   pop.querySelector(`.segmented button.on`)?.setAttribute('tabindex', '0');
 }
 

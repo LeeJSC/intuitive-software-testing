@@ -49,8 +49,8 @@ function mountPE(el, config, ctx) {
     const cons = h('input', { type: 'checkbox', checked: conservative, onchange: (e) => { conservative = e.target.checked; renderOut(); } });
     out.append(
       h('div', null, h('b', null, 'Path expression: '), h('span', { class: 'w-graphs-expr', html: PE.toHTML(r.result) })),
-      r.expandedText !== r.text ? h('div', null, h('b', null, 'Distributed (sum of path products): '), h('span', { class: 'w-graphs-expr', html: PE.toHTML(r.expanded) })) : null,
-      unbounded ? h('div', { class: 'w-graphs-toolbar' }, h('label', { class: 'w-graphs-lbl' }, 'Treat each unbounded loop (*) as at most ', bIn, ' iterations')) : null,
+      r.expandedText !== r.text ? h('div', null, h('b', null, 'Distributed (sum of path products): '), h('span', { class: 'w-graphs-expr', html: PE.toHTML(r.expanded) })) : '',
+      unbounded ? h('div', { class: 'w-graphs-toolbar' }, h('label', { class: 'w-graphs-lbl' }, 'Treat each unbounded loop (*) as at most ', bIn, ' iterations')) : '',
       h('table', { class: 'w-graphs-table' }, h('tbody', null,
         h('tr', null, h('th', null, 'Maximum number of paths'), h('td', null, fmtNum(PE.countPaths(r.result, w, bound))), h('td', { class: 'w-graphs-muted' }, 'A+B → W_A+W_B, AB → W_A·W_B, Aⁿ → Σ W_A^i')),
         h('tr', null, h('th', null, 'Length of the longest path'), h('td', null, fmtNum(PE.maxLength(r.result, w, bound))), h('td', { class: 'w-graphs-muted' }, 'A+B → max, AB → W_A+W_B, Aⁿ → n·W_A')),

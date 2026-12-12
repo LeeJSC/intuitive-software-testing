@@ -529,5 +529,41 @@ await test('store: ratings are dated (clears too) for sync', () => {
   assert.ok(store.getProgress().assessTs['zz-sync-test'] >= t1);
 });
 
+
+console.log('source hygiene');
+await test('no null/false passed straight to native Element.append (renders as the text "null")', async () => {
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('../js/', import.meta.url));
+  const files = [];
+  const walk = (d) => { for (const n of readdirSync(d)) { const f = join(d, n); if (statSync(f).isDirectory()) walk(f); else if (f.endsWith('.js')) files.push(f); } };
+  walk(root);
+  const skip = (src, i) => { const q = src[i]; i++; while (i < src.length && src[i] !== q) i += src[i] === '\\' ? 2 : 1; return i; };
+  const args = (src, i) => { // top-level args of the call whose "(" is at i-1
+    const out = []; let d = 0; let start = i;
+    for (; i < src.length; i++) {
+      const ch = src[i];
+      if (ch === '\'' || ch === '"' || ch === '`') { i = skip(src, i); continue; }
+      if ('([{'.includes(ch)) d++;
+      else if (')]}'.includes(ch)) { if (d === 0) { out.push(src.slice(start, i)); return out; } d--; }
+      else if (ch === ',' && d === 0) { out.push(src.slice(start, i)); start = i + 1; }
+    }
+    return out;
+  };
+  const strip = (a) => { let x = a.replace(/'(?:\\.|[^'])*'|"(?:\\.|[^"])*"|`(?:\\.|[^`])*`/g, "''"); for (let k = 0; k < 8; k++) x = x.replace(/\([^()]*\)/g, ''); return x.trim(); };
+  const bad = [];
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8');
+    for (const m of src.matchAll(/\b([\w.]+)\.(append|prepend|replaceChildren|before|after)\(/g)) {
+      if (m[1] === 'h') continue;
+      for (const a of args(src, m.index + m[0].length)) {
+        if (/:\s*(null|undefined|false)$/.test(strip(a))) bad.push(`${f.slice(root.length)}:${src.slice(0, m.index).split('\n').length}`);
+      }
+    }
+  }
+  assert.deepEqual(bad, [], `use '' (or the dom.js append helper) instead of null at: ${bad.join(', ')}`);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

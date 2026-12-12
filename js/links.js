@@ -83,7 +83,7 @@ function showCard(a) {
   el.append(
     h('div', { class: 'hc-eyebrow' }, h('span', { class: 'hc-swatch', style: { background: moduleColor(c.module) } }), mod ? mod.title : '', c.kind === 'refresher' ? ' · Refresher' : ''),
     h('div', { class: 'hc-title' }, c.title),
-    c.hook ? h('div', { class: 'hc-hook' }, stripTags(c.hook)) : null,
+    c.hook ? h('div', { class: 'hc-hook' }, stripTags(c.hook)) : '',
     h('div', { class: 'hc-foot' }, h('span', { class: `mpill m-${m}` }, h('span', { class: 'mdot' }), MASTERY_LABEL[m]), h('span', { class: 'hc-hint' }, 'Click to refresh')));
   el.hidden = false;
   el.classList.remove('show');
